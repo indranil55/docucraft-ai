@@ -1713,11 +1713,33 @@ function updatePrivacyStatus() {
   statusTag.textContent = navigator.onLine ? 'Device-Only Mode' : 'Offline Mode Active ✓';
 }
 
+// Make the "Save as A4 PDF" button green on load
+(function styleResumePdfButton() {
+  const applyGreenBtn = () => {
+    document.querySelectorAll('button').forEach(btn => {
+      if (btn.textContent && btn.textContent.includes('Save as A4 PDF')) {
+        btn.style.backgroundColor = '#15803d';
+        btn.style.borderColor = '#15803d';
+        btn.style.color = '#ffffff';
+      }
+    });
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyGreenBtn);
+  } else {
+    applyGreenBtn();
+  }
+  const observer = new MutationObserver(applyGreenBtn);
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+
 // Resume Download Function (Fixed A4 PDF Layout & HTML Rendering)
 async function generateResumeDownload(e) {
   const evt = e || window.event;
   const btn = evt && evt.target ? evt.target.closest('button') : null;
-  const originalText = btn ? btn.innerText : 'Download Resume (HTML/Text)';
+  const originalText = btn ? btn.innerText : 'Save as A4 PDF';
   if (btn) { btn.innerText = "Generating A4 PDF..."; btn.disabled = true; }
   
   let wrapper = null;
@@ -1738,12 +1760,11 @@ async function generateResumeDownload(e) {
     wrapper.style.zIndex = '-1';
 
     const resumeDiv = document.createElement('div');
-    resumeDiv.style.width = '180mm';
-    resumeDiv.style.minHeight = '265mm';
-    resumeDiv.style.padding = '12mm';
+    resumeDiv.style.width = '186mm';
+    resumeDiv.style.padding = '8mm';
     resumeDiv.style.fontFamily = "'Segoe UI', Arial, sans-serif";
     resumeDiv.style.color = '#1e293b';
-    resumeDiv.style.background = '#dcfce7'; // Greem Background
+    resumeDiv.style.background = '#ffffff';
     resumeDiv.style.boxSizing = 'border-box';
 
     const contactParts = [];
@@ -1751,22 +1772,22 @@ async function generateResumeDownload(e) {
     if (phone) contactParts.push(`<strong>Phone:</strong> ${escapeHtml(phone)}`);
 
     resumeDiv.innerHTML = `
-      <div style="border-bottom: 3px solid #15803d; padding-bottom: 14px; margin-bottom: 22px;">
-        <h1 style="margin: 0 0 8px 0; font-size: 26pt; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(name)}</h1>
-        <div style="font-size: 11pt; color: #334155;">${contactParts.join(' &nbsp;|&nbsp; ') || 'Professional Curriculum Vitae'}</div>
-        ${address ? `<div style="font-size: 10.5pt; color: #334155; margin-top: 4px;"><strong>Address:</strong> ${escapeHtml(address)}</div>` : ''}
+      <div style="border-bottom: 2px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 18px;">
+        <h1 style="margin: 0 0 6px 0; font-size: 24pt; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(name)}</h1>
+        <div style="font-size: 10.5pt; color: #475569;">${contactParts.join(' &nbsp;|&nbsp; ') || 'Professional Curriculum Vitae'}</div>
+        ${address ? `<div style="font-size: 10pt; color: #475569; margin-top: 4px;"><strong>Address:</strong> ${escapeHtml(address)}</div>` : ''}
       </div>
 
       ${summary ? `
-      <div style="margin-bottom: 22px;">
-        <h2 style="margin: 0 0 8px 0; font-size: 13pt; color: #15803d; text-transform: uppercase; border-bottom: 1px solid #86efac; padding-bottom: 4px;">Professional Summary &amp; Experience</h2>
-        <p style="margin: 0; font-size: 11pt; line-height: 1.65; white-space: pre-wrap; color: #1e293b;">${escapeHtml(summary)}</p>
+      <div style="margin-bottom: 18px;">
+        <h2 style="margin: 0 0 8px 0; font-size: 12.5pt; color: #1d4ed8; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">Professional Summary &amp; Experience</h2>
+        <p style="margin: 0; font-size: 10.5pt; line-height: 1.6; white-space: pre-wrap; color: #334155;">${escapeHtml(summary)}</p>
       </div>` : ''}
 
       ${skills ? `
-      <div style="margin-bottom: 22px;">
-        <h2 style="margin: 0 0 8px 0; font-size: 13pt; color: #15803d; text-transform: uppercase; border-bottom: 1px solid #86efac; padding-bottom: 4px;">Education &amp; Skills</h2>
-        <p style="margin: 0; font-size: 11pt; line-height: 1.65; white-space: pre-wrap; color: #1e293b;">${escapeHtml(skills)}</p>
+      <div style="margin-bottom: 18px;">
+        <h2 style="margin: 0 0 8px 0; font-size: 12.5pt; color: #1d4ed8; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">Education &amp; Skills</h2>
+        <p style="margin: 0; font-size: 10.5pt; line-height: 1.6; white-space: pre-wrap; color: #334155;">${escapeHtml(skills)}</p>
       </div>` : ''}
     `;
 
@@ -1775,10 +1796,10 @@ async function generateResumeDownload(e) {
 
     const safeFileName = name.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'Professional_Resume';
     const opt = {
-      margin:       10,
+      margin:       12,
       filename:     `${safeFileName}_Resume_A4.pdf`,
       image:        { type: 'jpeg', quality: 0.98 },
-      html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#dcfce7', scrollY: 0 },
+      html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
       jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
     };
     
@@ -1818,22 +1839,22 @@ async function generateResumeA4(format, e) {
   if (phone) contactParts.push(`<strong>Phone:</strong> ${escapeHtml(phone)}`);
 
   const innerResumeHtml = `
-    <div style="border-bottom: 3px solid #15803d; padding-bottom: 14px; margin-bottom: 22px;">
-      <h1 style="margin: 0 0 8px 0; font-size: 26pt; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(name)}</h1>
-      <div style="font-size: 11pt; color: #334155;">${contactParts.join(' &nbsp;|&nbsp; ') || 'Professional Curriculum Vitae'}</div>
-      ${address ? `<div style="font-size: 10.5pt; color: #334155; margin-top: 4px;"><strong>Address:</strong> ${escapeHtml(address)}</div>` : ''}
+    <div style="border-bottom: 2px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 18px;">
+      <h1 style="margin: 0 0 6px 0; font-size: 24pt; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(name)}</h1>
+      <div style="font-size: 10.5pt; color: #475569;">${contactParts.join(' &nbsp;|&nbsp; ') || 'Professional Curriculum Vitae'}</div>
+      ${address ? `<div style="font-size: 10pt; color: #475569; margin-top: 4px;"><strong>Address:</strong> ${escapeHtml(address)}</div>` : ''}
     </div>
 
     ${summary ? `
-    <div style="margin-bottom: 22px;">
-      <h2 style="margin: 0 0 8px 0; font-size: 13pt; color: #15803d; text-transform: uppercase; border-bottom: 1px solid #86efac; padding-bottom: 4px;">Professional Summary &amp; Experience</h2>
-      <p style="margin: 0; font-size: 11pt; line-height: 1.65; white-space: pre-wrap; color: #1e293b;">${escapeHtml(summary)}</p>
+    <div style="margin-bottom: 18px;">
+      <h2 style="margin: 0 0 8px 0; font-size: 12.5pt; color: #1d4ed8; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">Professional Summary &amp; Experience</h2>
+      <p style="margin: 0; font-size: 10.5pt; line-height: 1.6; white-space: pre-wrap; color: #334155;">${escapeHtml(summary)}</p>
     </div>` : ''}
 
     ${skills ? `
-    <div style="margin-bottom: 22px;">
-      <h2 style="margin: 0 0 8px 0; font-size: 13pt; color: #15803d; text-transform: uppercase; border-bottom: 1px solid #86efac; padding-bottom: 4px;">Education &amp; Skills</h2>
-      <p style="margin: 0; font-size: 11pt; line-height: 1.65; white-space: pre-wrap; color: #1e293b;">${escapeHtml(skills)}</p>
+    <div style="margin-bottom: 18px;">
+      <h2 style="margin: 0 0 8px 0; font-size: 12.5pt; color: #1d4ed8; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">Education &amp; Skills</h2>
+      <p style="margin: 0; font-size: 10.5pt; line-height: 1.6; white-space: pre-wrap; color: #334155;">${escapeHtml(skills)}</p>
     </div>` : ''}
   `;
 
@@ -1841,8 +1862,8 @@ async function generateResumeA4(format, e) {
     const wordDocHtml = `<!DOCTYPE html>
 <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
 <head><meta charset="utf-8"><title>${escapeHtml(name)} - Resume</title>
-<style>@page { size: A4; margin: 20mm; } body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; background-color: #dcfce7; }</style>
-</head><body style="background-color: #dcfce7;">${innerResumeHtml}</body></html>`;
+<style>@page { size: A4; margin: 20mm; } body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; background-color: #ffffff; }</style>
+</head><body style="background-color: #ffffff;">${innerResumeHtml}</body></html>`;
     const blob = new Blob(['\ufeff', wordDocHtml], { type: 'application/msword;charset=utf-8' });
     downloadBlob(blob, `${safeFileName}_Resume_A4.doc`, 'application/msword');
     showSuccessPopup('A4 Word Resume (.doc) Downloaded Successfully!');
@@ -1862,12 +1883,11 @@ async function generateResumeA4(format, e) {
     wrapper.style.zIndex = '-1';
 
     const resumeDiv = document.createElement('div');
-    resumeDiv.style.width = '180mm';
-    resumeDiv.style.minHeight = '265mm';
-    resumeDiv.style.padding = '12mm';
+    resumeDiv.style.width = '186mm';
+    resumeDiv.style.padding = '8mm';
     resumeDiv.style.fontFamily = "'Segoe UI', Arial, sans-serif";
     resumeDiv.style.color = '#1e293b';
-    resumeDiv.style.background = '#dcfce7'; // সবুজ ব্যাকগ্রাউন্ড
+    resumeDiv.style.background = '#ffffff';
     resumeDiv.style.boxSizing = 'border-box';
     resumeDiv.innerHTML = innerResumeHtml;
 
@@ -1875,10 +1895,10 @@ async function generateResumeA4(format, e) {
     document.body.appendChild(wrapper);
 
     const opt = {
-      margin:       10,
+      margin:       12,
       filename:     `${safeFileName}_Resume_A4.pdf`,
       image:        { type: 'jpeg', quality: 0.98 },
-      html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#dcfce7', scrollY: 0 },
+      html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
       jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
     };
 
