@@ -1,8 +1,3 @@
-
-
-
-JS icon
-tools
 // DocuCraft AI - Ultra-Fast (<1s) Mobile & Desktop Production Script
 
 let activeTool = '';
