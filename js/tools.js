@@ -362,6 +362,11 @@ function revokePreviewUrls() {
   previewObjectUrls = [];
 }
 
+function setElementText(el, value) {
+  if (!el) return;
+  el.textContent = String(value ?? '');
+}
+
 function launchTool(rawToolKey) {
   let toolKey = rawToolKey;
   if (typeof toolKey === 'string') {
@@ -409,10 +414,10 @@ function launchTool(rawToolKey) {
   const btn = document.getElementById('wsActionBtn');
 
   if (fileList) fileList.replaceChildren();
-  if (customUI) customUI.innerHTML = '';
+  if (customUI) customUI.replaceChildren();
   if (btn) {
     btn.disabled = false;
-    btn.innerText = 'Process & Download';
+    btn.textContent = 'Process & Download';
   }
   resetProgress();
 
@@ -427,7 +432,7 @@ function launchTool(rawToolKey) {
     } else if (toolKey === 'excelToPdf') {
       fileInput.accept = '.xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     } else if (toolKey === 'pptToPdf') {
-      fileInput.accept = '.ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation';
+      fileInput.accept = '.ppt,.pptx,application/vnd.powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation';
     } else if (toolKey === 'htmlToPdf') {
       fileInput.accept = '.html,.htm,text/html';
     } else if (toolKey === 'textToPdf') {
@@ -457,7 +462,7 @@ function launchTool(rawToolKey) {
     document.body.style.overflow = 'hidden';
 
     try {
-      history.pushState({ modalOpen: true, tool: toolKey }, '', window.location.pathname + '#tool-' + toolKey);
+      history.pushState({ modalOpen: true, tool: toolKey }, '', window.location.pathname + '#tool-' + encodeURIComponent(String(toolKey || '')));
     } catch (e) {
       history.pushState({ modalOpen: true }, '', window.location.href);
     }
@@ -473,8 +478,8 @@ function launchTool(rawToolKey) {
   };
 
   if (toolKey === 'sigPad') {
-    if (title) title.innerText = 'Digital Signature Maker';
-    if (desc) desc.innerText = 'Draw your signature, select color, format, and download.';
+    setElementText(title, 'Digital Signature Maker');
+    setElementText(desc, 'Draw your signature, select color, format, and download.');
     if (dropzone) dropzone.style.display = 'none';
     if (customUI) {
       customUI.innerHTML = `
@@ -512,8 +517,8 @@ function launchTool(rawToolKey) {
     }
     setTimeout(() => initSignaturePad(), 200);
   } else if (toolKey === 'qrGen') {
-    if (title) title.innerText = 'QR Code & UPI Generator';
-    if (desc) desc.innerText = 'Generate instant QR code for UPI ID or website link.';
+    setElementText(title, 'QR Code & UPI Generator');
+    setElementText(desc, 'Generate instant QR code for UPI ID or website link.');
     if (dropzone) dropzone.style.display = 'none';
     if (customUI) {
       customUI.innerHTML = `
@@ -523,9 +528,9 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'kbResizer') {
-    if (title) title.innerText = 'Photo & Sign KB / MB Resizer';
-    if (desc) desc.innerText = 'Compress or expand image precisely to target KB or MB in <1s without losing clarity.';
-    if (dropText) dropText.innerText = 'Tap or drop photo / signature here';
+    setElementText(title, 'Photo & Sign KB / MB Resizer');
+    setElementText(desc, 'Compress or expand image precisely to target KB or MB in <1s without losing clarity.');
+    setElementText(dropText, 'Tap or drop photo / signature here');
 
     if (customUI) {
       customUI.innerHTML = `
@@ -557,9 +562,9 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'examResizer') {
-    if (title) title.innerText = 'Exam Photo & Signature Resizer';
-    if (desc) desc.innerText = 'Resize photo and signature to exact dimensions required for government exam forms (SSC, UPSC, NEET, etc.).';
-    if (dropText) dropText.innerText = 'Tap or drop photo / signature';
+    setElementText(title, 'Exam Photo & Signature Resizer');
+    setElementText(desc, 'Resize photo and signature to exact dimensions required for government exam forms (SSC, UPSC, NEET, etc.).');
+    setElementText(dropText, 'Tap or drop photo / signature');
     if (customUI) {
       customUI.innerHTML = `
         <div class="form-group" style="margin-top:12px;">
@@ -575,9 +580,9 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'passportGrid') {
-    if (title) title.innerText = 'Smart Passport Photo Studio';
-    if (desc) desc.innerText = 'Select photo: get original 3.5x4.5 cm photo and print-ready tight grid.';
-    if (dropText) dropText.innerText = 'Tap or drop passport photo';
+    setElementText(title, 'Smart Passport Photo Studio');
+    setElementText(desc, 'Select photo: get original 3.5x4.5 cm photo and print-ready tight grid.');
+    setElementText(dropText, 'Tap or drop passport photo');
     if (customUI) {
       customUI.innerHTML = `
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; margin-bottom: 10px;">
@@ -618,9 +623,9 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'unlock') {
-    if (title) title.innerText = 'Unlock PDF';
-    if (desc) desc.innerText = 'Remove owner passwords and editing restrictions securely from your PDF.';
-    if (dropText) dropText.innerText = 'Tap or drop locked PDF';
+    setElementText(title, 'Unlock PDF');
+    setElementText(desc, 'Remove owner passwords and editing restrictions securely from your PDF.');
+    setElementText(dropText, 'Tap or drop locked PDF');
     if (customUI) {
       customUI.innerHTML = `
         <div class="form-group" style="margin-top:10px;">
@@ -629,9 +634,9 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'protect' || toolKey === 'protectPdf') {
-    if (title) title.innerText = 'Protect PDF';
-    if (desc) desc.innerText = 'Add a password to encrypt and secure your PDF.';
-    if (dropText) dropText.innerText = 'Tap or drop PDF';
+    setElementText(title, 'Protect PDF');
+    setElementText(desc, 'Add a password to encrypt and secure your PDF.');
+    setElementText(dropText, 'Tap or drop PDF');
     if (customUI) {
       customUI.innerHTML = `
         <div class="form-group" style="margin-top:12px;">
@@ -644,17 +649,17 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'repairPdf' || toolKey === 'repair') {
-    if (title) title.innerText = 'Repair PDF';
-    if (desc) desc.innerText = 'Fix corrupted or broken PDF files offline.';
-    if (dropText) dropText.innerText = 'Tap or drop broken PDF';
+    setElementText(title, 'Repair PDF');
+    setElementText(desc, 'Fix corrupted or broken PDF files offline.');
+    setElementText(dropText, 'Tap or drop broken PDF');
   } else if (toolKey === 'editPdf' || toolKey === 'edit') {
-    if (title) title.innerText = 'Edit PDF';
-    if (desc) desc.innerText = 'Visual interactive PDF editor.';
-    if (dropText) dropText.innerText = 'Tap or drop PDF to edit';
+    setElementText(title, 'Edit PDF');
+    setElementText(desc, 'Visual interactive PDF editor.');
+    setElementText(dropText, 'Tap or drop PDF to edit');
   } else if (toolKey === 'addPageNumbers') {
-    if (title) title.innerText = 'Add Page Numbers';
-    if (desc) desc.innerText = 'Automatically insert page numbers into your PDF file.';
-    if (dropText) dropText.innerText = 'Tap or drop PDF';
+    setElementText(title, 'Add Page Numbers');
+    setElementText(desc, 'Automatically insert page numbers into your PDF file.');
+    setElementText(dropText, 'Tap or drop PDF');
     if (customUI) {
       customUI.innerHTML = `
         <div class="form-group" style="margin-top:12px;">
@@ -672,9 +677,9 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'merge') {
-    if (title) title.innerText = 'Merge PDF';
-    if (desc) desc.innerText = 'Select multiple PDF files to combine. Use ↑ ↓ arrows to arrange order.';
-    if (dropText) dropText.innerText = 'Tap or drop PDF files';
+    setElementText(title, 'Merge PDF');
+    setElementText(desc, 'Select multiple PDF files to combine. Use ↑ ↓ arrows to arrange order.');
+    setElementText(dropText, 'Tap or drop PDF files');
     if (customUI) {
       customUI.innerHTML = `
         <div class="form-group" style="margin-top: 12px;">
@@ -683,9 +688,9 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'split') {
-    if (title) title.innerText = 'Split PDF';
-    if (desc) desc.innerText = 'Extract specific pages or page ranges from a PDF.';
-    if (dropText) dropText.innerText = 'Tap or drop a PDF';
+    setElementText(title, 'Split PDF');
+    setElementText(desc, 'Extract specific pages or page ranges from a PDF.');
+    setElementText(dropText, 'Tap or drop a PDF');
     if (customUI) {
       customUI.innerHTML = `
         <div class="form-group" style="margin-top:12px;">
@@ -694,14 +699,14 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'compress') {
-    if (title) title.innerText = 'Compress / Reduce PDF Size';
-    if (desc) desc.innerText = 'Reduce PDF file size by selecting the desired quality percentage.';
-    if (dropText) dropText.innerText = 'Tap or drop PDF';
+    setElementText(title, 'Compress / Reduce PDF Size');
+    setElementText(desc, 'Reduce PDF file size by selecting the desired quality percentage.');
+    setElementText(dropText, 'Tap or drop PDF');
     if (customUI) {
       customUI.innerHTML = `
         <div class="form-group" style="margin-top:12px;">
           <label style="font-weight:600; font-size:13px; display:block; margin-bottom:6px;">Compression Quality: <span id="qualityValue">50%</span></label>
-          <input type="range" id="optCompressQuality" min="10" max="100" value="50" step="5" style="width:100%; cursor:pointer;" oninput="document.getElementById('qualityValue').innerText = this.value + '%'">
+          <input type="range" id="optCompressQuality" min="10" max="100" value="50" step="5" style="width:100%; cursor:pointer;" oninput="document.getElementById('qualityValue').textContent = this.value + '%'">
         </div>
         <div class="form-group" style="margin-top:10px;">
           <label style="font-weight:600; font-size:13px; display:block; margin-bottom:6px;">Save File Name:</label>
@@ -709,9 +714,9 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'organize') {
-    if (title) title.innerText = 'Organize / Reorder Pages';
-    if (desc) desc.innerText = 'Rearrange or change the sequence of pages.';
-    if (dropText) dropText.innerText = 'Tap or drop a PDF';
+    setElementText(title, 'Organize / Reorder Pages');
+    setElementText(desc, 'Rearrange or change the sequence of pages.');
+    setElementText(dropText, 'Tap or drop a PDF');
     if (customUI) {
       customUI.innerHTML = `
         <div class="form-group" style="margin-top:12px;">
@@ -720,9 +725,9 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'rotate') {
-    if (title) title.innerText = 'Rotate PDF';
-    if (desc) desc.innerText = 'Rotate pages 90, 180, or 270 degrees.';
-    if (dropText) dropText.innerText = 'Tap or drop a PDF';
+    setElementText(title, 'Rotate PDF');
+    setElementText(desc, 'Rotate pages 90, 180, or 270 degrees.');
+    setElementText(dropText, 'Tap or drop a PDF');
     if (customUI) {
       customUI.innerHTML = `
         <div class="form-group" style="margin-top:12px;">
@@ -735,9 +740,9 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'removePages') {
-    if (title) title.innerText = 'Delete PDF Pages';
-    if (desc) desc.innerText = 'Remove unwanted or blank pages from PDF.';
-    if (dropText) dropText.innerText = 'Tap or drop a PDF';
+    setElementText(title, 'Delete PDF Pages');
+    setElementText(desc, 'Remove unwanted or blank pages from PDF.');
+    setElementText(dropText, 'Tap or drop a PDF');
     if (customUI) {
       customUI.innerHTML = `
         <div class="form-group" style="margin-top:12px;">
@@ -746,9 +751,9 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (['jpgToPdf', 'pngToPdf', 'webpToPdf'].includes(toolKey)) {
-    if (title) title.innerText = titleMap[toolKey] || 'Image to PDF';
-    if (desc) desc.innerText = 'Convert images into a clean PDF with live photo preview.';
-    if (dropText) dropText.innerText = 'Tap or drop image file(s)';
+    setElementText(title, titleMap[toolKey] || 'Image to PDF');
+    setElementText(desc, 'Convert images into a clean PDF with live photo preview.');
+    setElementText(dropText, 'Tap or drop image file(s)');
     if (customUI) {
       customUI.innerHTML = `
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; margin-bottom: 10px;">
@@ -769,9 +774,9 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'watermark') {
-    if (title) title.innerText = 'Watermark PDF';
-    if (desc) desc.innerText = 'Stamp text watermark across all pages.';
-    if (dropText) dropText.innerText = 'Tap or drop PDF';
+    setElementText(title, 'Watermark PDF');
+    setElementText(desc, 'Stamp text watermark across all pages.');
+    setElementText(dropText, 'Tap or drop PDF');
     if (customUI) {
       customUI.innerHTML = `
         <div class="form-group" style="margin-top:12px;">
@@ -780,29 +785,32 @@ function launchTool(rawToolKey) {
         </div>`;
     }
   } else if (toolKey === 'zipToPdf') {
-    if (title) title.innerText = titleMap[toolKey];
-    if (desc) desc.innerText = 'Extract images from a ZIP file and convert them into a single PDF.';
-    if (dropText) dropText.innerText = 'Tap or drop ZIP archive';
+    setElementText(title, titleMap[toolKey]);
+    setElementText(desc, 'Extract images from a ZIP file and convert them into a single PDF.');
+    setElementText(dropText, 'Tap or drop ZIP archive');
   } else if (toolKey === 'textToPdf') {
-    if (title) title.innerText = titleMap[toolKey];
-    if (desc) desc.innerText = 'Create clean PDF documents from plain text files.';
-    if (dropText) dropText.innerText = 'Tap or drop TXT file';
+    setElementText(title, titleMap[toolKey]);
+    setElementText(desc, 'Create clean PDF documents from plain text files.');
+    setElementText(dropText, 'Tap or drop TXT file');
   } else if (toolKey === 'htmlToPdf') {
-    if (title) title.innerText = titleMap[toolKey];
-    if (desc) desc.innerText = 'Convert HTML text content or web markup directly into PDF.';
-    if (dropText) dropText.innerText = 'Tap or drop HTML file';
+    setElementText(title, titleMap[toolKey]);
+    setElementText(desc, 'Convert HTML text content or web markup directly into PDF.');
+    setElementText(dropText, 'Tap or drop HTML file');
   } else if (['pdfToJpg', 'pdfToPng'].includes(toolKey)) {
-    if (title) title.innerText = titleMap[toolKey];
-    if (desc) desc.innerText = 'Extract pages from your PDF document as high-quality image files.';
-    if (dropText) dropText.innerText = 'Tap or drop a PDF';
+    setElementText(title, titleMap[toolKey]);
+    setElementText(desc, 'Extract pages from your PDF document as high-quality image files.');
+    setElementText(dropText, 'Tap or drop a PDF');
   } else if (toolKey === 'pdfToText') {
-    if (title) title.innerText = titleMap[toolKey];
-    if (desc) desc.innerText = 'Extract text contents from your PDF document into a text file.';
-    if (dropText) dropText.innerText = 'Tap or drop a PDF';
+    setElementText(title, titleMap[toolKey]);
+    setElementText(desc, 'Extract text contents from your PDF document into a text file.');
+    setElementText(dropText, 'Tap or drop a PDF');
   } else {
-    if (title) title.innerText = titleMap[toolKey] || toolKey.replace(/([A-Z])/g, ' $1').trim().replace(/^./, str => str.toUpperCase());
-    if (desc) desc.innerText = 'Process your document instantly.';
-    if (dropText) dropText.innerText = 'Tap or drop file(s)';
+    const safeToolName = typeof toolKey === 'string'
+      ? toolKey.replace(/([A-Z])/g, ' $1').trim().replace(/^./, str => str.toUpperCase())
+      : 'Document Tool';
+    setElementText(title, titleMap[toolKey] || safeToolName);
+    setElementText(desc, 'Process your document instantly.');
+    setElementText(dropText, 'Tap or drop file(s)');
   }
 }
 
@@ -819,7 +827,7 @@ function updateResizerDropdowns() {
     kbValues.forEach(val => {
       const opt = document.createElement('option');
       opt.value = val;
-      opt.text = val + ' KB';
+      opt.textContent = val + ' KB';
       if (val === 50) opt.selected = true;
       sizeSelect.appendChild(opt);
     });
@@ -828,7 +836,7 @@ function updateResizerDropdowns() {
     mbValues.forEach(val => {
       const opt = document.createElement('option');
       opt.value = val;
-      opt.text = val + ' MB';
+      opt.textContent = val + ' MB';
       if (val === 1) opt.selected = true;
       sizeSelect.appendChild(opt);
     });
@@ -956,9 +964,12 @@ function handleIncomingFiles(fileListObj) {
   renderFileList();
 
   if (dropText && selectedFiles.length > 0) {
-    dropText.innerText = selectedFiles.length === 1
-      ? `Selected: ${selectedFiles[0].name}`
-      : `${selectedFiles.length} files selected (Tap to add more)`;
+    setElementText(
+      dropText,
+      selectedFiles.length === 1
+        ? `Selected: ${selectedFiles[0].name}`
+        : `${selectedFiles.length} files selected (Tap to add more)`
+    );
   }
 }
 
@@ -972,7 +983,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.target.files && e.target.files.length > 0) {
         handleIncomingFiles(e.target.files);
       } else if (dropText && selectedFiles.length === 0) {
-        dropText.innerText = 'Tap or drop file(s)';
+        setElementText(dropText, 'Tap or drop file(s)');
       }
     });
 
@@ -1426,7 +1437,7 @@ function removeSelectedFile(index) {
   selectedFiles.splice(index, 1);
   if (selectedFiles.length === 0) {
     const dropText = document.getElementById('wsDropText');
-    if (dropText) dropText.innerText = 'Tap or drop file(s)';
+    setElementText(dropText, 'Tap or drop file(s)');
   }
   renderFileList();
 }
@@ -1436,7 +1447,7 @@ function clearAllSelectedFiles() {
   const fileInput = document.getElementById('wsFileInput');
   if (fileInput) fileInput.value = '';
   const dropText = document.getElementById('wsDropText');
-  if (dropText) dropText.innerText = 'Tap or drop file(s)';
+  setElementText(dropText, 'Tap or drop file(s)');
   renderFileList();
 }
 
@@ -1569,7 +1580,7 @@ function canvasToBlobFast(canvas, quality, mimeType = 'image/jpeg') {
 
 async function executeToolAction() {
   const btn = document.getElementById('wsActionBtn');
-  const originalText = btn ? btn.innerText : 'Process & Download';
+  const originalText = btn ? btn.textContent : 'Process & Download';
 
   if (activeTool === 'sigPad') {
     if (!sigCanvasInstance) return;
@@ -1605,7 +1616,7 @@ async function executeToolAction() {
       downloadBlob(blob, 'QRCode.png', 'image/png');
       showSuccessPopup('QR Code Generated Successfully!');
     } catch {
-      window.open(qrUrl, '_blank');
+      window.open(qrUrl, '_blank', 'noopener,noreferrer');
     }
     closeWorkspace();
     return;
@@ -1618,7 +1629,7 @@ async function executeToolAction() {
     return;
   }
 
-  if (btn) { btn.innerText = 'Processing...'; btn.disabled = true; }
+  if (btn) { btn.textContent = 'Processing...'; btn.disabled = true; }
   setProgress(10, 'Processing...');
 
   await new Promise(r => setTimeout(r, 0));
@@ -1933,7 +1944,7 @@ async function executeToolAction() {
       const customName = document.getElementById('optProtectFileName')?.value?.trim() || 'Protected_Document';
       if (!pass) {
         alert('Please enter a password to protect the PDF.');
-        if (btn) { btn.innerText = originalText; btn.disabled = false; }
+        if (btn) { btn.textContent = originalText; btn.disabled = false; }
         return;
       }
       setProgress(50, 'Processing Protection...');
@@ -2317,7 +2328,7 @@ async function executeToolAction() {
     alert('Execution Error: ' + err.message);
   } finally {
     setProgress(100, 'Done');
-    if (btn) { btn.innerText = originalText; btn.disabled = false; }
+    if (btn) { btn.textContent = originalText; btn.disabled = false; }
     setTimeout(() => resetProgress(), 120);
   }
 }
@@ -2517,8 +2528,8 @@ function buildResumeDomElement({ name, email, phone, address, summary, skills })
 async function generateResumeDownload(e) {
   const evt = e || window.event;
   const btn = evt && evt.target ? evt.target.closest('button') : null;
-  const originalText = btn ? btn.innerText : 'Save as A4 PDF';
-  if (btn) { btn.innerText = 'Generating A4 PDF...'; btn.disabled = true; }
+  const originalText = btn ? btn.textContent : 'Save as A4 PDF';
+  if (btn) { btn.textContent = 'Generating A4 PDF...'; btn.disabled = true; }
 
   let wrapper = null;
   try {
@@ -2564,7 +2575,7 @@ async function generateResumeDownload(e) {
     alert('Error generating resume: ' + err.message);
   } finally {
     if (wrapper && wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
-    if (btn) { btn.innerText = originalText; btn.disabled = false; }
+    if (btn) { btn.textContent = originalText; btn.disabled = false; }
   }
 }
 window.generateResumeDownload = generateResumeDownload;
@@ -2600,7 +2611,7 @@ async function generateResumeA4(format, e) {
   }
 
   // Direct A4 PDF Download
-  if (btn) { btn.innerText = 'Generating A4 PDF...'; btn.disabled = true; }
+  if (btn) { btn.textContent = 'Generating A4 PDF...'; btn.disabled = true; }
   let wrapper = null;
   try {
     await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
