@@ -1,3 +1,8 @@
+
+
+
+JS icon
+tools
 // DocuCraft AI - Ultra-Fast (<1s) Mobile & Desktop Production Script
 
 let activeTool = '';
@@ -265,6 +270,83 @@ let previewObjectUrls = [];
       border-radius: 10px;
       object-fit: contain;
       border: 1px solid #334155;
+    }
+    .dc-floating-preview-stage {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      border: 1px solid #334155;
+      box-shadow: 0 10px 26px rgba(2, 6, 23, 0.45);
+      animation: dcFloatingPulse 3.6s ease-in-out infinite;
+    }
+    @keyframes dcFloatingPulse {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .dc-floating-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .dc-floating-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 10px;
+    }
+    .dc-floating-tile {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .dc-floating-tile:hover {
+      transform: translateY(-3px);
+      border-color: #60a5fa;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
+    }
+    .dc-floating-media-box {
+      width: 100%;
+      height: 86px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dc-floating-media-box img,
+    .dc-floating-media-box canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .dc-floating-caption {
+      font-size: 11px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dc-floating-specs {
+      font-size: 10px;
+      font-weight: 600;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   `;
   document.head.appendChild(style);
@@ -1151,7 +1233,7 @@ async function openFileQuickPreview(index) {
   header.style.cssText = 'width:100%; display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;';
 
   const titleSpan = document.createElement('span');
-  titleSpan.style.cssText = 'font-size:13px; font-weight:700; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65vw;';
+  titleSpan.style.cssText = 'font-size:13px; font-weight:700; color:#f8fafc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65vw;';
   titleSpan.textContent = `${file.name} (${formatReadableBytes(file.size)})`;
 
   const closeBtn = document.createElement('button');
@@ -1167,12 +1249,12 @@ async function openFileQuickPreview(index) {
   if (meta.category === 'image') {
     const img = document.createElement('img');
     const url = URL.createObjectURL(file);
-   const safeHtml = `<p>${escapeHtml(userOrFileText)}</p>`;
+    img.src = url;
     img.onload = () => URL.revokeObjectURL(url);
     card.appendChild(img);
   } else if (meta.category === 'pdf') {
     const status = document.createElement('p');
-    status.style.cssText = 'font-size:13px; color:#475569; margin:16px 0;';
+    status.style.cssText = 'font-size:13px; color:#cbd5e1; margin:16px 0;';
     status.textContent = 'Rendering PDF Page 1 preview...';
     card.appendChild(status);
 
@@ -1191,7 +1273,7 @@ async function openFileQuickPreview(index) {
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
         status.textContent = `Page 1 of ${pdfDoc.numPages}`;
       }
     } catch (err) {
@@ -1199,7 +1281,7 @@ async function openFileQuickPreview(index) {
     }
   } else {
     const info = document.createElement('div');
-    info.style.cssText = 'padding: 24px; text-align:center; color:#334155;';
+    info.style.cssText = 'padding: 24px; text-align:center; color:#f8fafc;';
 
     const iconEl = document.createElement('i');
     iconEl.className = `fa-solid ${meta.icon}`;
@@ -1210,7 +1292,7 @@ async function openFileQuickPreview(index) {
     nameEl.textContent = file.name;
 
     const subEl = document.createElement('div');
-    subEl.style.cssText = 'font-size:13px; color:#64748b; margin-top:4px;';
+    subEl.style.cssText = 'font-size:13px; color:#94a3b8; margin-top:4px;';
     subEl.textContent = `${meta.label} • ${formatReadableBytes(file.size)}`;
 
     info.appendChild(iconEl);
@@ -1233,6 +1315,99 @@ function moveSelectedFile(index, direction) {
   renderFileList();
 }
 window.moveSelectedFile = moveSelectedFile;
+
+// Render a floating live preview stage showing added photo/PDF dimensions & size
+function renderFloatingAddedMediaStage(parentWrapper) {
+  if (!parentWrapper || selectedFiles.length === 0) return;
+
+  const stage = document.createElement('div');
+  stage.className = 'dc-floating-preview-stage';
+  stage.id = 'dcFloatingMediaStage';
+
+  const topBar = document.createElement('div');
+  topBar.className = 'dc-floating-header';
+
+  const leftLabel = document.createElement('span');
+  const pinIcon = document.createElement('i');
+  pinIcon.className = 'fa-solid fa-up-down-left-right';
+  pinIcon.style.cssText = 'color:#60a5fa; margin-right:6px;';
+  leftLabel.appendChild(pinIcon);
+  leftLabel.appendChild(document.createTextNode('Floating Live Preview (Size & Dimensions)'));
+
+  const countBadge = document.createElement('span');
+  countBadge.style.cssText = 'font-size:11px; color:#93c5fd;';
+  countBadge.textContent = `${selectedFiles.length} item${selectedFiles.length > 1 ? 's' : ''}`;
+
+  topBar.appendChild(leftLabel);
+  topBar.appendChild(countBadge);
+  stage.appendChild(topBar);
+
+  const grid = document.createElement('div');
+  grid.className = 'dc-floating-grid';
+
+  selectedFiles.forEach((file, idx) => {
+    const meta = getFileVisualMeta(file);
+    const specId = `dc-floating-spec-${idx}`;
+    const pdfPreviewCanvasId = `dc-floating-pdf-${idx}`;
+
+    const tile = document.createElement('div');
+    tile.className = 'dc-floating-tile';
+    tile.title = 'Click to open full preview';
+    tile.onclick = () => openFileQuickPreview(idx);
+
+    const mediaBox = document.createElement('div');
+    mediaBox.className = 'dc-floating-media-box';
+
+    if (meta.category === 'image') {
+      const floatUrl = URL.createObjectURL(file);
+      previewObjectUrls.push(floatUrl);
+
+      const floatImg = document.createElement('img');
+      floatImg.src = floatUrl;
+      floatImg.alt = file.name;
+      floatImg.onload = function () {
+        const specEl = document.getElementById(specId);
+        if (specEl) {
+          specEl.textContent = `${this.naturalWidth}×${this.naturalHeight} px • ${formatReadableBytes(file.size)}`;
+        }
+      };
+      mediaBox.appendChild(floatImg);
+    } else if (meta.category === 'pdf') {
+      const pdfCv = document.createElement('canvas');
+      pdfCv.id = pdfPreviewCanvasId;
+      mediaBox.appendChild(pdfCv);
+    } else {
+      const ic = document.createElement('i');
+      ic.className = `fa-solid ${meta.icon}`;
+      ic.style.cssText = `font-size:28px; color:${meta.badgeColor};`;
+      mediaBox.appendChild(ic);
+    }
+
+    const cap = document.createElement('div');
+    cap.className = 'dc-floating-caption';
+    cap.textContent = file.name;
+
+    const specs = document.createElement('div');
+    specs.className = 'dc-floating-specs';
+    specs.id = specId;
+    specs.textContent = `${meta.label} • ${formatReadableBytes(file.size)}`;
+
+    tile.appendChild(mediaBox);
+    tile.appendChild(cap);
+    tile.appendChild(specs);
+    grid.appendChild(tile);
+  });
+
+  stage.appendChild(grid);
+  parentWrapper.appendChild(stage);
+
+  selectedFiles.forEach((file, idx) => {
+    const meta = getFileVisualMeta(file);
+    if (meta.category === 'pdf') {
+      renderPdfCardThumbnail(file, `dc-floating-pdf-${idx}`, `dc-floating-spec-${idx}`);
+    }
+  });
+}
 
 function renderFileList() {
   const listContainer = document.getElementById('wsFileList');
@@ -1290,7 +1465,7 @@ function renderFileList() {
       previewObjectUrls.push(objUrl);
 
       const img = document.createElement('img');
-      img.src = targetEl.textContent = textValue;;
+      img.src = objUrl;
       img.alt = file.name;
       img.onload = function () {
         const d = document.getElementById(dimSpanId);
@@ -1417,6 +1592,7 @@ function renderFileList() {
     wrapper.appendChild(card);
   });
 
+  renderFloatingAddedMediaStage(wrapper);
   listContainer.appendChild(wrapper);
 
   selectedFiles.forEach((file, index) => {
@@ -2146,9 +2322,7 @@ async function executeToolAction() {
       const { jsPDF } = jsPdfLib || window.jspdf;
       const pdf = new jsPDF();
       const parser = new DOMParser();
-      const div = document.createElement('div');
-      div.textContent = itemText;
-      container.appendChild(div);
+      const parsedDoc = parser.parseFromString(htmlText, 'text/html');
       const plainText = (parsedDoc.body && parsedDoc.body.textContent) ? parsedDoc.body.textContent : '';
       const splitText = pdf.splitTextToSize(plainText, 180);
       pdf.text(splitText, 15, 15);
@@ -2637,3 +2811,4 @@ window.generateResumeA4 = generateResumeA4;
 window.addEventListener('online', updatePrivacyStatus);
 window.addEventListener('offline', updatePrivacyStatus);
 updatePrivacyStatus();
+Analyzing
