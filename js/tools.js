@@ -38,7 +38,7 @@ let previewObjectUrls = [];
       border-radius: 14px;
       padding: 12px;
       margin-top: 12px;
-      max-height: 250px;
+      max-height: 360px;
       overflow-y: auto;
       box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
     }
@@ -267,15 +267,15 @@ let previewObjectUrls = [];
       border: 1px solid #334155;
     }
     .dc-floating-preview-stage {
-      margin-top: 14px;
-      padding: 14px;
+      margin-top: 12px;
+      padding: 12px;
       border-radius: 14px;
       background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-      border: 1px solid #334155;
-      box-shadow: 0 10px 26px rgba(2, 6, 23, 0.45);
-      animation: dcFloatingPulse 3.6s ease-in-out infinite;
+      border: 1px solid #3b82f6;
+      box-shadow: 0 10px 24px rgba(2, 6, 23, 0.5);
+      animation: dcFloatBob 3.5s ease-in-out infinite;
     }
-    @keyframes dcFloatingPulse {
+    @keyframes dcFloatBob {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-4px); }
     }
@@ -287,11 +287,11 @@ let previewObjectUrls = [];
       margin-bottom: 10px;
       font-size: 12px;
       font-weight: 700;
-      color: #e2e8f0;
+      color: #f8fafc;
     }
     .dc-floating-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
       gap: 10px;
     }
     .dc-floating-tile {
@@ -312,7 +312,7 @@ let previewObjectUrls = [];
     }
     .dc-floating-media-box {
       width: 100%;
-      height: 86px;
+      height: 88px;
       border-radius: 8px;
       overflow: hidden;
       background: #1e293b;
@@ -1311,7 +1311,6 @@ function moveSelectedFile(index, direction) {
 }
 window.moveSelectedFile = moveSelectedFile;
 
-// Render a floating live preview stage showing added photo/PDF dimensions & size
 function renderFloatingAddedMediaStage(parentWrapper) {
   if (!parentWrapper || selectedFiles.length === 0) return;
 
@@ -1358,7 +1357,7 @@ function renderFloatingAddedMediaStage(parentWrapper) {
       previewObjectUrls.push(floatUrl);
 
       const floatImg = document.createElement('img');
-      floatImg.src = el.textContent = textFromDomOrInput;;
+      floatImg.src = floatUrl;
       floatImg.alt = file.name;
       floatImg.onload = function () {
         const specEl = document.getElementById(specId);
@@ -1460,9 +1459,7 @@ function renderFileList() {
       previewObjectUrls.push(objUrl);
 
       const img = document.createElement('img');
-      const div = document.createElement('div');
-      div.textContent = itemText;
-      container.appendChild(div);
+      img.src = objUrl;
       img.alt = file.name;
       img.onload = function () {
         const d = document.getElementById(dimSpanId);
@@ -2317,7 +2314,7 @@ async function executeToolAction() {
       const htmlText = await selectedFiles[0].text();
       const jsPdfLib = await ensureJsPdfLoaded();
       const { jsPDF } = jsPdfLib || window.jspdf;
-      const safeValue = escapeHtml(rawInput);();
+      const pdf = new jsPDF();
       const parser = new DOMParser();
       const parsedDoc = parser.parseFromString(htmlText, 'text/html');
       const plainText = (parsedDoc.body && parsedDoc.body.textContent) ? parsedDoc.body.textContent : '';
@@ -2808,4 +2805,3 @@ window.generateResumeA4 = generateResumeA4;
 window.addEventListener('online', updatePrivacyStatus);
 window.addEventListener('offline', updatePrivacyStatus);
 updatePrivacyStatus();
-Analyzing
