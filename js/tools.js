@@ -1260,203 +1260,26 @@ function renderFileList() {
       `;
     }
 
-    function renderFileList() {
-  const listContainer = document.getElementById('wsFileList');
-  if (!listContainer) return;
-
-  revokePreviewUrls();
-  listContainer.innerHTML = '';
-
-  if (selectedFiles.length === 0) {
-    return;
-  }
-
-  const isMultiple = selectedFiles.length > 1;
-
-  const wrapper = document.createElement('div');
-  wrapper.className = 'dc-files-wrapper';
-
-  const header = document.createElement('div');
-  header.className = 'dc-files-header';
-
-  const headerTitle = document.createElement('span');
-  const headerIcon = document.createElement('i');
-  headerIcon.className = 'fa-solid fa-layer-group';
-  headerIcon.style.cssText = 'color: #2563eb; margin-right: 5px;';
-  headerTitle.appendChild(headerIcon);
-  headerTitle.appendChild(
-    document.createTextNode(` Selected File${isMultiple ? 's' : ''} (${selectedFiles.length})`)
-  );
-
-  const clearAllBtn = document.createElement('button');
-  clearAllBtn.type = 'button';
-  clearAllBtn.className = 'dc-clear-btn';
-  clearAllBtn.textContent = 'Clear All';
-  clearAllBtn.addEventListener('click', clearAllSelectedFiles);
-
-  header.appendChild(headerTitle);
-  header.appendChild(clearAllBtn);
-  wrapper.appendChild(header);
-
-  selectedFiles.forEach((file, index) => {
-    const fileSize = formatReadableBytes(file.size);
-    const meta = getFileVisualMeta(file);
-    const dimSpanId = `dc-file-dim-${index}`;
-    const pdfCanvasId = `dc-pdf-canvas-${index}`;
-
-    const card = document.createElement('div');
-    card.className = 'dc-file-card';
-
-    // Thumbnail box
-    const thumb = document.createElement('div');
-    thumb.className = 'dc-file-thumb';
-    thumb.style.background = meta.thumbBg;
-    thumb.title = 'Tap to preview file';
-    thumb.addEventListener('click', () => openFileQuickPreview(index));
-
-    const dimSpan = document.createElement('span');
-    dimSpan.id = dimSpanId;
-
-    if (meta.category === 'image') {
-      const objUrl = URL.createObjectURL(file);
-      previewObjectUrls.push(objUrl);
-
-      const img = document.createElement('img');
-      img.src = objUrl;
-      img.alt = file.name || 'Selected image';
-      img.addEventListener('load', () => {
-        dimSpan.textContent = `• ${img.naturalWidth}×${img.naturalHeight} px`;
-      });
-
-      const zoomBadge = document.createElement('span');
-      zoomBadge.className = 'dc-thumb-zoom';
-      const zoomIcon = document.createElement('i');
-      zoomIcon.className = 'fa-solid fa-magnifying-glass-plus';
-      zoomBadge.appendChild(zoomIcon);
-
-      thumb.appendChild(img);
-      thumb.appendChild(zoomBadge);
-    } else if (meta.category === 'pdf') {
-      const fallback = document.createElement('div');
-      fallback.className = 'dc-pdf-fallback';
-      fallback.style.cssText = `display:flex; flex-direction:column; align-items:center; justify-content:center; color:${meta.badgeColor};`;
-
-      const pdfIcon = document.createElement('i');
-      pdfIcon.className = 'fa-solid fa-file-pdf';
-      pdfIcon.style.fontSize = '22px';
-
-      const pdfLabel = document.createElement('span');
-      pdfLabel.style.cssText = 'font-size:9px; font-weight:800; margin-top:2px;';
-      pdfLabel.textContent = 'PDF';
-
-      fallback.appendChild(pdfIcon);
-      fallback.appendChild(pdfLabel);
-
-      const pdfCanvas = document.createElement('canvas');
-      pdfCanvas.id = pdfCanvasId;
-      pdfCanvas.style.display = 'none';
-
-      const eyeBadge = document.createElement('span');
-      eyeBadge.className = 'dc-thumb-zoom';
-      const eyeIcon = document.createElement('i');
-      eyeIcon.className = 'fa-solid fa-eye';
-      eyeBadge.appendChild(eyeIcon);
-
-      thumb.appendChild(fallback);
-      thumb.appendChild(pdfCanvas);
-      thumb.appendChild(eyeBadge);
-    } else {
-      const iconBox = document.createElement('div');
-      iconBox.style.cssText = `display:flex; flex-direction:column; align-items:center; justify-content:center; color:${meta.badgeColor};`;
-
-      const fileIcon = document.createElement('i');
-      fileIcon.className = `fa-solid ${meta.icon}`;
-      fileIcon.style.fontSize = '22px';
-      iconBox.appendChild(fileIcon);
-      thumb.appendChild(iconBox);
-    }
-
-    // File details
-    const info = document.createElement('div');
-    info.className = 'dc-file-info';
-
-    const nameEl = document.createElement('div');
-    nameEl.className = 'dc-file-name';
-    nameEl.title = file.name || '';
-    nameEl.textContent = `${index + 1}. ${file.name || 'Untitled'}`;
-
-    const metaRow = document.createElement('div');
-    metaRow.className = 'dc-file-meta';
-
-    const badge = document.createElement('span');
-    badge.className = 'dc-type-badge';
-    badge.style.background = meta.badgeBg;
-    badge.style.color = meta.badgeColor;
-    badge.textContent = meta.label;
-
-    const sizeSpan = document.createElement('span');
-    sizeSpan.textContent = fileSize;
-
-    metaRow.appendChild(badge);
-    metaRow.appendChild(sizeSpan);
-    metaRow.appendChild(dimSpan);
-
-    info.appendChild(nameEl);
-    info.appendChild(metaRow);
-
-    // Action buttons
-    const actions = document.createElement('div');
-    actions.className = 'dc-file-actions';
-
-    if (isMultiple && index > 0) {
-      const upBtn = document.createElement('button');
-      upBtn.type = 'button';
-      upBtn.className = 'dc-icon-btn';
-      upBtn.title = 'Move Up';
-      const upIcon = document.createElement('i');
-      upIcon.className = 'fa-solid fa-arrow-up';
-      upBtn.appendChild(upIcon);
-      upBtn.addEventListener('click', () => moveSelectedFile(index, -1));
-      actions.appendChild(upBtn);
-    }
-
-    if (isMultiple && index < selectedFiles.length - 1) {
-      const downBtn = document.createElement('button');
-      downBtn.type = 'button';
-      downBtn.className = 'dc-icon-btn';
-      downBtn.title = 'Move Down';
-      const downIcon = document.createElement('i');
-      downIcon.className = 'fa-solid fa-arrow-down';
-      downBtn.appendChild(downIcon);
-      downBtn.addEventListener('click', () => moveSelectedFile(index, 1));
-      actions.appendChild(downBtn);
-    }
-
-    const removeBtn = document.createElement('button');
-    removeBtn.type = 'button';
-    removeBtn.className = 'dc-icon-btn dc-remove-btn';
-    removeBtn.title = 'Remove File';
-    const removeIcon = document.createElement('i');
-    removeIcon.className = 'fa-solid fa-xmark';
-    removeBtn.appendChild(removeIcon);
-    removeBtn.addEventListener('click', () => removeSelectedFile(index));
-    actions.appendChild(removeBtn);
-
-    card.appendChild(thumb);
-    card.appendChild(info);
-    card.appendChild(actions);
-    wrapper.appendChild(card);
+    html += `
+      <div class="dc-file-card">
+        <div class="dc-file-thumb" style="background:${meta.thumbBg};" onclick="openFileQuickPreview(${index})" title="Tap to preview file">
+          ${thumbContent}
+        </div>
+        <div class="dc-file-info">
+          <div class="dc-file-name" title="${safeFileName}">${index + 1}. ${safeFileName}</div>
+          <div class="dc-file-meta">
+            <span class="dc-type-badge" style="background:${meta.badgeBg}; color:${meta.badgeColor};">${meta.label}</span>
+            <span>${fileSize}</span>
+            <span id="${dimSpanId}"></span>
+          </div>
+        </div>
+        <div class="dc-file-actions">
+          ${isMultiple && index > 0 ? `<button type="button" class="dc-icon-btn" onclick="moveSelectedFile(${index}, -1)" title="Move Up"><i class="fa-solid fa-arrow-up"></i></button>` : ''}
+          ${isMultiple && index < selectedFiles.length - 1 ? `<button type="button" class="dc-icon-btn" onclick="moveSelectedFile(${index}, 1)" title="Move Down"><i class="fa-solid fa-arrow-down"></i></button>` : ''}
+          <button type="button" class="dc-icon-btn dc-remove-btn" onclick="removeSelectedFile(${index})" title="Remove File"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>`;
   });
-
-  listContainer.appendChild(wrapper);
-
-  selectedFiles.forEach((file, index) => {
-    const meta = getFileVisualMeta(file);
-    if (meta.category === 'pdf') {
-      renderPdfCardThumbnail(file, `dc-pdf-canvas-${index}`, `dc-file-dim-${index}`);
-    }
-  });
-}
 
   html += `</div>`;
   listContainer.innerHTML = html;
