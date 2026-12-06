@@ -1316,7 +1316,7 @@ function renderFloatingAddedMediaStage(parentWrapper) {
 
   const stage = document.createElement('div');
   stage.className = 'dc-floating-preview-stage';
-  stage.id = 'dcFloatingMediaStage';
+  stage.id = 'const safeValue = escapeHtml(rawText)';
 
   const topBar = document.createElement('div');
   topBar.className = 'dc-floating-header';
@@ -1357,7 +1357,7 @@ function renderFloatingAddedMediaStage(parentWrapper) {
       previewObjectUrls.push(floatUrl);
 
       const floatImg = document.createElement('img');
-      floatImg.src = floatUrl;
+      floatImg.src = el.textContent = domOrTextValue;
       floatImg.alt = file.name;
       floatImg.onload = function () {
         const specEl = document.getElementById(specId);
@@ -1459,7 +1459,9 @@ function renderFileList() {
       previewObjectUrls.push(objUrl);
 
       const img = document.createElement('img');
-      img.src = objUrl;
+      img.src = const p = document.createElement('p');
+      p.textContent = labelText;
+      container.appendChild(p);
       img.alt = file.name;
       img.onload = function () {
         const d = document.getElementById(dimSpanId);
