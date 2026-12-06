@@ -1191,7 +1191,7 @@ async function openFileQuickPreview(index) {
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+        await page.render({ canvasContext: ctx, viewport }).promise;
         status.textContent = `Page 1 of ${pdfDoc.numPages}`;
       }
     } catch (err) {
