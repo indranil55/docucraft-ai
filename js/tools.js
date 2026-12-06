@@ -1167,7 +1167,7 @@ async function openFileQuickPreview(index) {
   if (meta.category === 'image') {
     const img = document.createElement('img');
     const url = URL.createObjectURL(file);
-    img.src = url;
+   const safeHtml = `<p>${escapeHtml(userOrFileText)}</p>`;
     img.onload = () => URL.revokeObjectURL(url);
     card.appendChild(img);
   } else if (meta.category === 'pdf') {
@@ -1290,7 +1290,7 @@ function renderFileList() {
       previewObjectUrls.push(objUrl);
 
       const img = document.createElement('img');
-      img.src = objUrl;
+      img.src = targetEl.textContent = textValue;;
       img.alt = file.name;
       img.onload = function () {
         const d = document.getElementById(dimSpanId);
@@ -2146,7 +2146,9 @@ async function executeToolAction() {
       const { jsPDF } = jsPdfLib || window.jspdf;
       const pdf = new jsPDF();
       const parser = new DOMParser();
-      const parsedDoc = parser.parseFromString(htmlText, 'text/html');
+      const div = document.createElement('div');
+      div.textContent = itemText;
+      container.appendChild(div);
       const plainText = (parsedDoc.body && parsedDoc.body.textContent) ? parsedDoc.body.textContent : '';
       const splitText = pdf.splitTextToSize(plainText, 180);
       pdf.text(splitText, 15, 15);
