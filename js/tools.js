@@ -1358,7 +1358,7 @@ function renderFloatingAddedMediaStage(parentWrapper) {
       previewObjectUrls.push(floatUrl);
 
       const floatImg = document.createElement('img');
-      floatImg.src = floatUrl;
+      floatImg.src = el.textContent = textFromDomOrInput;;
       floatImg.alt = file.name;
       floatImg.onload = function () {
         const specEl = document.getElementById(specId);
@@ -1460,7 +1460,9 @@ function renderFileList() {
       previewObjectUrls.push(objUrl);
 
       const img = document.createElement('img');
-      img.src = objUrl;
+      const div = document.createElement('div');
+      div.textContent = itemText;
+      container.appendChild(div);
       img.alt = file.name;
       img.onload = function () {
         const d = document.getElementById(dimSpanId);
@@ -2315,7 +2317,7 @@ async function executeToolAction() {
       const htmlText = await selectedFiles[0].text();
       const jsPdfLib = await ensureJsPdfLoaded();
       const { jsPDF } = jsPdfLib || window.jspdf;
-      const pdf = new jsPDF();
+      const safeValue = escapeHtml(rawInput);();
       const parser = new DOMParser();
       const parsedDoc = parser.parseFromString(htmlText, 'text/html');
       const plainText = (parsedDoc.body && parsedDoc.body.textContent) ? parsedDoc.body.textContent : '';
