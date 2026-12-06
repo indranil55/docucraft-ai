@@ -5,7 +5,6 @@ let selectedFiles = [];
 let sigCanvasInstance = null;
 let previewObjectUrls = [];
 
-// Inject sleek dark-theme UI styles for dropzone, file previews, cards, and notifications
 (function injectDocuCraftStudioStyles() {
   if (document.getElementById('docucraft-studio-ui-styles')) return;
   const style = document.createElement('style');
@@ -529,7 +528,7 @@ function launchTool(rawToolKey) {
     }
   } else if (toolKey === 'kbResizer') {
     setElementText(title, 'Photo & Sign KB / MB Resizer');
-    setElementText(desc, 'Compress or expand image precisely to target KB or MB in <1s without losing clarity.');
+    setElementText(desc, 'Compress or expand image precisely to target KB or MB in less than 1s without losing clarity.');
     setElementText(dropText, 'Tap or drop photo / signature here');
 
     if (customUI) {
@@ -678,7 +677,7 @@ function launchTool(rawToolKey) {
     }
   } else if (toolKey === 'merge') {
     setElementText(title, 'Merge PDF');
-    setElementText(desc, 'Select multiple PDF files to combine. Use ↑ ↓ arrows to arrange order.');
+    setElementText(desc, 'Select multiple PDF files to combine. Use up and down arrows to arrange order.');
     setElementText(dropText, 'Tap or drop PDF files');
     if (customUI) {
       customUI.innerHTML = `
@@ -1103,7 +1102,6 @@ function getFileVisualMeta(file) {
   };
 }
 
-// Render Page 1 of a PDF into the thumbnail canvas asynchronously
 async function renderPdfCardThumbnail(file, canvasId, metaId) {
   try {
     const pdfjs = await ensurePdfJsLoaded();
@@ -1130,12 +1128,9 @@ async function renderPdfCardThumbnail(file, canvasId, metaId) {
     canvas.style.display = 'block';
     const fallbackIcon = canvas.parentElement?.querySelector('.dc-pdf-fallback');
     if (fallbackIcon) fallbackIcon.style.display = 'none';
-  } catch (e) {
-    // Keep clean PDF icon badge if encrypted or unreadable
-  }
+  } catch (e) {}
 }
 
-// Fullscreen Quick Lightbox when user clicks a photo or PDF thumbnail
 async function openFileQuickPreview(index) {
   const file = selectedFiles[index];
   if (!file) return;
@@ -1196,7 +1191,7 @@ async function openFileQuickPreview(index) {
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
         status.textContent = `Page 1 of ${pdfDoc.numPages}`;
       }
     } catch (err) {
@@ -1424,7 +1419,6 @@ function renderFileList() {
 
   listContainer.appendChild(wrapper);
 
-  // Render live first-page thumbnails for any PDF files
   selectedFiles.forEach((file, index) => {
     const meta = getFileVisualMeta(file);
     if (meta.category === 'pdf') {
@@ -1469,7 +1463,6 @@ function setProgress(percent, text) {
   if (pct) pct.textContent = Math.round(safe) + '%';
 }
 
-// Ultra-Fast Hardware-Accelerated Image Decoder (<50ms)
 async function loadImageFast(file) {
   if (typeof createImageBitmap === 'function') {
     try {
@@ -1491,7 +1484,6 @@ async function loadImageFast(file) {
   });
 }
 
-// Zero-Copy Instant JPEG Inflator (<10ms even for 100MB)
 async function padJpegSafely(blob, targetBytes) {
   if (blob.size >= targetBytes) return blob;
   const buffer = await blob.arrayBuffer();
@@ -2389,7 +2381,6 @@ function readFileAsDataURL(file) {
   });
 }
 
-// Instant Cross-Device Downloader without delay
 function downloadBlob(content, name, mimeType = 'application/octet-stream') {
   if (!content) return;
 
@@ -2426,7 +2417,6 @@ function updatePrivacyStatus() {
   statusTag.textContent = navigator.onLine ? 'Device-Only Mode' : 'Offline Mode Active ✓';
 }
 
-// Make the "Save as A4 PDF" button green on load
 (function styleResumePdfButton() {
   const applyGreenBtn = () => {
     document.querySelectorAll('button').forEach(btn => {
@@ -2448,7 +2438,6 @@ function updatePrivacyStatus() {
   }
 })();
 
-// Build Resume DOM safely using createElement + textContent (zero innerHTML)
 function buildResumeDomElement({ name, email, phone, address, summary, skills }) {
   const resumeDiv = document.createElement('div');
   resumeDiv.style.width = '186mm';
@@ -2524,7 +2513,6 @@ function buildResumeDomElement({ name, email, phone, address, summary, skills })
   return resumeDiv;
 }
 
-// Resume Download Function (Fixed A4 PDF Layout & HTML Rendering)
 async function generateResumeDownload(e) {
   const evt = e || window.event;
   const btn = evt && evt.target ? evt.target.closest('button') : null;
@@ -2580,7 +2568,6 @@ async function generateResumeDownload(e) {
 }
 window.generateResumeDownload = generateResumeDownload;
 
-// A4 PDF & Word (.doc) Download Function for Resume Maker
 async function generateResumeA4(format, e) {
   const evt = e || window.event;
   const btn = evt && evt.target ? evt.target.closest('button') : null;
@@ -2610,7 +2597,6 @@ async function generateResumeA4(format, e) {
     return;
   }
 
-  // Direct A4 PDF Download
   if (btn) { btn.textContent = 'Generating A4 PDF...'; btn.disabled = true; }
   let wrapper = null;
   try {
