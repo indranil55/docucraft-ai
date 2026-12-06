@@ -408,7 +408,7 @@ function launchTool(rawToolKey) {
   const dropText = document.getElementById('wsDropText');
   const btn = document.getElementById('wsActionBtn');
 
-  if (fileList) fileList.innerHTML = '';
+  if (fileList) fileList.replaceChildren();
   if (customUI) customUI.innerHTML = '';
   if (btn) {
     btn.disabled = false;
@@ -812,7 +812,7 @@ function updateResizerDropdowns() {
   if (!unitSelect || !sizeSelect) return;
 
   const unit = unitSelect.value;
-  sizeSelect.innerHTML = '';
+  sizeSelect.replaceChildren();
 
   if (unit === 'KB') {
     const kbValues = [5, 10, 20, 30, 40, 50, 100, 200, 300, 400, 500];
@@ -1233,75 +1233,185 @@ function renderFileList() {
   if (!listContainer) return;
 
   revokePreviewUrls();
+  listContainer.replaceChildren();
 
   if (selectedFiles.length === 0) {
-    listContainer.innerHTML = '';
     return;
   }
 
   const isMultiple = selectedFiles.length > 1;
 
-  let html = `<div class="dc-files-wrapper">
-    <div class="dc-files-header">
-      <span><i class="fa-solid fa-layer-group" style="color: #2563eb; margin-right:5px;"></i> Selected File${isMultiple ? 's' : ''} (${selectedFiles.length})</span>
-      <button type="button" onclick="clearAllSelectedFiles()" class="dc-clear-btn">Clear All</button>
-    </div>`;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'dc-files-wrapper';
+
+  const header = document.createElement('div');
+  header.className = 'dc-files-header';
+
+  const headerTitle = document.createElement('span');
+  const headerIcon = document.createElement('i');
+  headerIcon.className = 'fa-solid fa-layer-group';
+  headerIcon.style.cssText = 'color: #2563eb; margin-right:5px;';
+  headerTitle.appendChild(headerIcon);
+  headerTitle.appendChild(document.createTextNode(` Selected File${isMultiple ? 's' : ''} (${selectedFiles.length})`));
+
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.className = 'dc-clear-btn';
+  clearBtn.textContent = 'Clear All';
+  clearBtn.onclick = () => clearAllSelectedFiles();
+
+  header.appendChild(headerTitle);
+  header.appendChild(clearBtn);
+  wrapper.appendChild(header);
 
   selectedFiles.forEach((file, index) => {
     const fileSize = formatReadableBytes(file.size);
-    const safeFileName = escapeHtml(file.name);
     const meta = getFileVisualMeta(file);
     const dimSpanId = `dc-file-dim-${index}`;
     const pdfCanvasId = `dc-pdf-canvas-${index}`;
 
-    let thumbContent = '';
+    const card = document.createElement('div');
+    card.className = 'dc-file-card';
+
+    const thumb = document.createElement('div');
+    thumb.className = 'dc-file-thumb';
+    thumb.style.background = meta.thumbBg;
+    thumb.title = 'Tap to preview file';
+    thumb.onclick = () => openFileQuickPreview(index);
+
     if (meta.category === 'image') {
       const objUrl = URL.createObjectURL(file);
       previewObjectUrls.push(objUrl);
-      thumbContent = `
-        <img src="${objUrl}" alt="${safeFileName}" onload="const d=document.getElementById('${dimSpanId}'); if(d) d.textContent='• '+this.naturalWidth+'×'+this.naturalHeight+' px';">
-        <span class="dc-thumb-zoom"><i class="fa-solid fa-magnifying-glass-plus"></i></span>
-      `;
+
+      const img = document.createElement('img');
+      img.src = objUrl;
+      img.alt = file.name;
+      img.onload = function () {
+        const d = document.getElementById(dimSpanId);
+        if (d) d.textContent = `• ${this.naturalWidth}×${this.naturalHeight} px`;
+      };
+
+      const zoomSpan = document.createElement('span');
+      zoomSpan.className = 'dc-thumb-zoom';
+      const zoomIcon = document.createElement('i');
+      zoomIcon.className = 'fa-solid fa-magnifying-glass-plus';
+      zoomSpan.appendChild(zoomIcon);
+
+      thumb.appendChild(img);
+      thumb.appendChild(zoomSpan);
     } else if (meta.category === 'pdf') {
-      thumbContent = `
-        <div class="dc-pdf-fallback" style="display:flex; flex-direction:column; align-items:center; justify-content:center; color:${meta.badgeColor};">
-          <i class="fa-solid fa-file-pdf" style="font-size:22px;"></i>
-          <span style="font-size:9px; font-weight:800; margin-top:2px;">PDF</span>
-        </div>
-        <canvas id="${pdfCanvasId}" style="display:none;"></canvas>
-        <span class="dc-thumb-zoom"><i class="fa-solid fa-eye"></i></span>
-      `;
+      const fallback = document.createElement('div');
+      fallback.className = 'dc-pdf-fallback';
+      fallback.style.cssText = `display:flex; flex-direction:column; align-items:center; justify-content:center; color:${meta.badgeColor};`;
+
+      const pdfIcon = document.createElement('i');
+      pdfIcon.className = 'fa-solid fa-file-pdf';
+      pdfIcon.style.fontSize = '22px';
+
+      const pdfLabel = document.createElement('span');
+      pdfLabel.style.cssText = 'font-size:9px; font-weight:800; margin-top:2px;';
+      pdfLabel.textContent = 'PDF';
+
+      fallback.appendChild(pdfIcon);
+      fallback.appendChild(pdfLabel);
+
+      const canvas = document.createElement('canvas');
+      canvas.id = pdfCanvasId;
+      canvas.style.display = 'none';
+
+      const zoomSpan = document.createElement('span');
+      zoomSpan.className = 'dc-thumb-zoom';
+      const eyeIcon = document.createElement('i');
+      eyeIcon.className = 'fa-solid fa-eye';
+      zoomSpan.appendChild(eyeIcon);
+
+      thumb.appendChild(fallback);
+      thumb.appendChild(canvas);
+      thumb.appendChild(zoomSpan);
     } else {
-      thumbContent = `
-        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; color:${meta.badgeColor};">
-          <i class="fa-solid ${meta.icon}" style="font-size:22px;"></i>
-        </div>
-      `;
+      const iconBox = document.createElement('div');
+      iconBox.style.cssText = `display:flex; flex-direction:column; align-items:center; justify-content:center; color:${meta.badgeColor};`;
+      const icon = document.createElement('i');
+      icon.className = `fa-solid ${meta.icon}`;
+      icon.style.fontSize = '22px';
+      iconBox.appendChild(icon);
+      thumb.appendChild(iconBox);
     }
 
-    html += `
-      <div class="dc-file-card">
-        <div class="dc-file-thumb" style="background:${meta.thumbBg};" onclick="openFileQuickPreview(${index})" title="Tap to preview file">
-          ${thumbContent}
-        </div>
-        <div class="dc-file-info">
-          <div class="dc-file-name" title="${safeFileName}">${index + 1}. ${safeFileName}</div>
-          <div class="dc-file-meta">
-            <span class="dc-type-badge" style="background:${meta.badgeBg}; color:${meta.badgeColor};">${escapeHtml(meta.label)}</span>
-            <span>${escapeHtml(fileSize)}</span>
-            <span id="${dimSpanId}"></span>
-          </div>
-        </div>
-        <div class="dc-file-actions">
-          ${isMultiple && index > 0 ? `<button type="button" class="dc-icon-btn" onclick="moveSelectedFile(${index}, -1)" title="Move Up"><i class="fa-solid fa-arrow-up"></i></button>` : ''}
-          ${isMultiple && index < selectedFiles.length - 1 ? `<button type="button" class="dc-icon-btn" onclick="moveSelectedFile(${index}, 1)" title="Move Down"><i class="fa-solid fa-arrow-down"></i></button>` : ''}
-          <button type="button" class="dc-icon-btn dc-remove-btn" onclick="removeSelectedFile(${index})" title="Remove File"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-      </div>`;
+    const info = document.createElement('div');
+    info.className = 'dc-file-info';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'dc-file-name';
+    nameEl.title = file.name;
+    nameEl.textContent = `${index + 1}. ${file.name}`;
+
+    const metaEl = document.createElement('div');
+    metaEl.className = 'dc-file-meta';
+
+    const badge = document.createElement('span');
+    badge.className = 'dc-type-badge';
+    badge.style.background = meta.badgeBg;
+    badge.style.color = meta.badgeColor;
+    badge.textContent = meta.label;
+
+    const sizeSpan = document.createElement('span');
+    sizeSpan.textContent = fileSize;
+
+    const dimSpan = document.createElement('span');
+    dimSpan.id = dimSpanId;
+
+    metaEl.appendChild(badge);
+    metaEl.appendChild(sizeSpan);
+    metaEl.appendChild(dimSpan);
+
+    info.appendChild(nameEl);
+    info.appendChild(metaEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'dc-file-actions';
+
+    if (isMultiple && index > 0) {
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'dc-icon-btn';
+      upBtn.title = 'Move Up';
+      upBtn.onclick = () => moveSelectedFile(index, -1);
+      const upIcon = document.createElement('i');
+      upIcon.className = 'fa-solid fa-arrow-up';
+      upBtn.appendChild(upIcon);
+      actions.appendChild(upBtn);
+    }
+
+    if (isMultiple && index < selectedFiles.length - 1) {
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.className = 'dc-icon-btn';
+      downBtn.title = 'Move Down';
+      downBtn.onclick = () => moveSelectedFile(index, 1);
+      const downIcon = document.createElement('i');
+      downIcon.className = 'fa-solid fa-arrow-down';
+      downBtn.appendChild(downIcon);
+      actions.appendChild(downBtn);
+    }
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'dc-icon-btn dc-remove-btn';
+    removeBtn.title = 'Remove File';
+    removeBtn.onclick = () => removeSelectedFile(index);
+    const removeIcon = document.createElement('i');
+    removeIcon.className = 'fa-solid fa-xmark';
+    removeBtn.appendChild(removeIcon);
+    actions.appendChild(removeBtn);
+
+    card.appendChild(thumb);
+    card.appendChild(info);
+    card.appendChild(actions);
+    wrapper.appendChild(card);
   });
 
-  html += `</div>`;
-  listContainer.innerHTML = html;
+  listContainer.appendChild(wrapper);
 
   // Render live first-page thumbnails for any PDF files
   selectedFiles.forEach((file, index) => {
@@ -2327,23 +2437,101 @@ function updatePrivacyStatus() {
   }
 })();
 
+// Build Resume DOM safely using createElement + textContent (zero innerHTML)
+function buildResumeDomElement({ name, email, phone, address, summary, skills }) {
+  const resumeDiv = document.createElement('div');
+  resumeDiv.style.width = '186mm';
+  resumeDiv.style.padding = '8mm';
+  resumeDiv.style.fontFamily = "'Segoe UI', Arial, sans-serif";
+  resumeDiv.style.color = '#1e293b';
+  resumeDiv.style.background = '#ffffff';
+  resumeDiv.style.boxSizing = 'border-box';
+
+  const headerDiv = document.createElement('div');
+  headerDiv.style.cssText = 'border-bottom: 2px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 18px;';
+
+  const h1 = document.createElement('h1');
+  h1.style.cssText = 'margin: 0 0 6px 0; font-size: 24pt; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;';
+  h1.textContent = name;
+  headerDiv.appendChild(h1);
+
+  const contactDiv = document.createElement('div');
+  contactDiv.style.cssText = 'font-size: 10.5pt; color: #475569;';
+
+  const parts = [];
+  if (email) parts.push({ label: 'Email: ', value: email });
+  if (phone) parts.push({ label: 'Phone: ', value: phone });
+
+  if (parts.length === 0) {
+    contactDiv.textContent = 'Professional Curriculum Vitae';
+  } else {
+    parts.forEach((item, idx) => {
+      if (idx > 0) {
+        contactDiv.appendChild(document.createTextNode('  |  '));
+      }
+      const strong = document.createElement('strong');
+      strong.textContent = item.label;
+      contactDiv.appendChild(strong);
+      contactDiv.appendChild(document.createTextNode(item.value));
+    });
+  }
+  headerDiv.appendChild(contactDiv);
+
+  if (address) {
+    const addrDiv = document.createElement('div');
+    addrDiv.style.cssText = 'font-size: 10pt; color: #475569; margin-top: 4px;';
+    const addrStrong = document.createElement('strong');
+    addrStrong.textContent = 'Address: ';
+    addrDiv.appendChild(addrStrong);
+    addrDiv.appendChild(document.createTextNode(address));
+    headerDiv.appendChild(addrDiv);
+  }
+
+  resumeDiv.appendChild(headerDiv);
+
+  function appendSection(headingText, bodyText) {
+    if (!bodyText) return;
+    const secDiv = document.createElement('div');
+    secDiv.style.marginBottom = '18px';
+
+    const h2 = document.createElement('h2');
+    h2.style.cssText = 'margin: 0 0 8px 0; font-size: 12.5pt; color: #1d4ed8; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;';
+    h2.textContent = headingText;
+
+    const p = document.createElement('p');
+    p.style.cssText = 'margin: 0; font-size: 10.5pt; line-height: 1.6; white-space: pre-wrap; color: #334155;';
+    p.textContent = bodyText;
+
+    secDiv.appendChild(h2);
+    secDiv.appendChild(p);
+    resumeDiv.appendChild(secDiv);
+  }
+
+  appendSection('Professional Summary & Experience', summary);
+  appendSection('Education & Skills', skills);
+
+  return resumeDiv;
+}
+
 // Resume Download Function (Fixed A4 PDF Layout & HTML Rendering)
 async function generateResumeDownload(e) {
   const evt = e || window.event;
   const btn = evt && evt.target ? evt.target.closest('button') : null;
   const originalText = btn ? btn.innerText : 'Save as A4 PDF';
-  if (btn) { btn.innerText = "Generating A4 PDF..."; btn.disabled = true; }
+  if (btn) { btn.innerText = 'Generating A4 PDF...'; btn.disabled = true; }
 
   let wrapper = null;
   try {
     await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
 
-    const name = (document.getElementById('resumeName')?.value || 'Your Name').trim();
-    const email = (document.getElementById('resumeEmail')?.value || '').trim();
-    const phone = (document.getElementById('resumePhone')?.value || '').trim();
-    const address = (document.getElementById('resumeAddress')?.value || '').trim();
-    const summary = (document.getElementById('resumeSummary')?.value || '').trim();
-    const skills = (document.getElementById('resumeSkills')?.value || '').trim();
+    const fields = {
+      name: (document.getElementById('resumeName')?.value || 'Your Name').trim(),
+      email: (document.getElementById('resumeEmail')?.value || '').trim(),
+      phone: (document.getElementById('resumePhone')?.value || '').trim(),
+      address: (document.getElementById('resumeAddress')?.value || '').trim(),
+      summary: (document.getElementById('resumeSummary')?.value || '').trim(),
+      skills: (document.getElementById('resumeSkills')?.value || '').trim()
+    };
 
     wrapper = document.createElement('div');
     wrapper.style.position = 'fixed';
@@ -2351,42 +2539,11 @@ async function generateResumeDownload(e) {
     wrapper.style.top = '0';
     wrapper.style.zIndex = '-1';
 
-    const resumeDiv = document.createElement('div');
-    resumeDiv.style.width = '186mm';
-    resumeDiv.style.padding = '8mm';
-    resumeDiv.style.fontFamily = "'Segoe UI', Arial, sans-serif";
-    resumeDiv.style.color = '#1e293b';
-    resumeDiv.style.background = '#ffffff';
-    resumeDiv.style.boxSizing = 'border-box';
-
-    const contactParts = [];
-    if (email) contactParts.push(`<strong>Email:</strong> ${escapeHtml(email)}`);
-    if (phone) contactParts.push(`<strong>Phone:</strong> ${escapeHtml(phone)}`);
-
-    resumeDiv.innerHTML = `
-      <div style="border-bottom: 2px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 18px;">
-        <h1 style="margin: 0 0 6px 0; font-size: 24pt; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(name)}</h1>
-        <div style="font-size: 10.5pt; color: #475569;">${contactParts.join(' &nbsp;|&nbsp; ') || 'Professional Curriculum Vitae'}</div>
-        ${address ? `<div style="font-size: 10pt; color: #475569; margin-top: 4px;"><strong>Address:</strong> ${escapeHtml(address)}</div>` : ''}
-      </div>
-
-      ${summary ? `
-      <div style="margin-bottom: 18px;">
-        <h2 style="margin: 0 0 8px 0; font-size: 12.5pt; color: #1d4ed8; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">Professional Summary &amp; Experience</h2>
-        <p style="margin: 0; font-size: 10.5pt; line-height: 1.6; white-space: pre-wrap; color: #334155;">${escapeHtml(summary)}</p>
-      </div>` : ''}
-
-      ${skills ? `
-      <div style="margin-bottom: 18px;">
-        <h2 style="margin: 0 0 8px 0; font-size: 12.5pt; color: #1d4ed8; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">Education &amp; Skills</h2>
-        <p style="margin: 0; font-size: 10.5pt; line-height: 1.6; white-space: pre-wrap; color: #334155;">${escapeHtml(skills)}</p>
-      </div>` : ''}
-    `;
-
+    const resumeDiv = buildResumeDomElement(fields);
     wrapper.appendChild(resumeDiv);
     document.body.appendChild(wrapper);
 
-    const safeFileName = name.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'Professional_Resume';
+    const safeFileName = fields.name.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'Professional_Resume';
     const opt = {
       margin:       12,
       filename:     `${safeFileName}_Resume_A4.pdf`,
@@ -2418,44 +2575,24 @@ async function generateResumeA4(format, e) {
   const btn = evt && evt.target ? evt.target.closest('button') : null;
   const originalHtml = btn ? btn.innerHTML : '';
 
-  const name = (document.getElementById('resumeName')?.value || 'Your Name').trim();
-  const email = (document.getElementById('resumeEmail')?.value || '').trim();
-  const phone = (document.getElementById('resumePhone')?.value || '').trim();
-  const address = (document.getElementById('resumeAddress')?.value || '').trim();
-  const summary = (document.getElementById('resumeSummary')?.value || '').trim();
-  const skills = (document.getElementById('resumeSkills')?.value || '').trim();
-  const safeFileName = name.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'Professional_Resume';
-
-  const contactParts = [];
-  if (email) contactParts.push(`<strong>Email:</strong> ${escapeHtml(email)}`);
-  if (phone) contactParts.push(`<strong>Phone:</strong> ${escapeHtml(phone)}`);
-
-  const innerResumeHtml = `
-    <div style="border-bottom: 2px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 18px;">
-      <h1 style="margin: 0 0 6px 0; font-size: 24pt; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(name)}</h1>
-      <div style="font-size: 10.5pt; color: #475569;">${contactParts.join(' &nbsp;|&nbsp; ') || 'Professional Curriculum Vitae'}</div>
-      ${address ? `<div style="font-size: 10pt; color: #475569; margin-top: 4px;"><strong>Address:</strong> ${escapeHtml(address)}</div>` : ''}
-    </div>
-
-    ${summary ? `
-    <div style="margin-bottom: 18px;">
-      <h2 style="margin: 0 0 8px 0; font-size: 12.5pt; color: #1d4ed8; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">Professional Summary &amp; Experience</h2>
-      <p style="margin: 0; font-size: 10.5pt; line-height: 1.6; white-space: pre-wrap; color: #334155;">${escapeHtml(summary)}</p>
-    </div>` : ''}
-
-    ${skills ? `
-    <div style="margin-bottom: 18px;">
-      <h2 style="margin: 0 0 8px 0; font-size: 12.5pt; color: #1d4ed8; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">Education &amp; Skills</h2>
-      <p style="margin: 0; font-size: 10.5pt; line-height: 1.6; white-space: pre-wrap; color: #334155;">${escapeHtml(skills)}</p>
-    </div>` : ''}
-  `;
+  const fields = {
+    name: (document.getElementById('resumeName')?.value || 'Your Name').trim(),
+    email: (document.getElementById('resumeEmail')?.value || '').trim(),
+    phone: (document.getElementById('resumePhone')?.value || '').trim(),
+    address: (document.getElementById('resumeAddress')?.value || '').trim(),
+    summary: (document.getElementById('resumeSummary')?.value || '').trim(),
+    skills: (document.getElementById('resumeSkills')?.value || '').trim()
+  };
+  const safeFileName = fields.name.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'Professional_Resume';
 
   if (format === 'word') {
+    const resumeDom = buildResumeDomElement(fields);
+    const serializedBody = new XMLSerializer().serializeToString(resumeDom);
     const wordDocHtml = `<!DOCTYPE html>
 <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-<head><meta charset="utf-8"><title>${escapeHtml(name)} - Resume</title>
+<head><meta charset="utf-8"><title>${escapeHtml(fields.name)} - Resume</title>
 <style>@page { size: A4; margin: 20mm; } body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; background-color: #ffffff; }</style>
-</head><body style="background-color: #ffffff;">${innerResumeHtml}</body></html>`;
+</head><body style="background-color: #ffffff;">${serializedBody}</body></html>`;
     const blob = new Blob(['\ufeff', wordDocHtml], { type: 'application/msword;charset=utf-8' });
     downloadBlob(blob, `${safeFileName}_Resume_A4.doc`, 'application/msword');
     showSuccessPopup('A4 Word Resume (.doc) Downloaded Successfully!');
@@ -2474,15 +2611,7 @@ async function generateResumeA4(format, e) {
     wrapper.style.top = '0';
     wrapper.style.zIndex = '-1';
 
-    const resumeDiv = document.createElement('div');
-    resumeDiv.style.width = '186mm';
-    resumeDiv.style.padding = '8mm';
-    resumeDiv.style.fontFamily = "'Segoe UI', Arial, sans-serif";
-    resumeDiv.style.color = '#1e293b';
-    resumeDiv.style.background = '#ffffff';
-    resumeDiv.style.boxSizing = 'border-box';
-    resumeDiv.innerHTML = innerResumeHtml;
-
+    const resumeDiv = buildResumeDomElement(fields);
     wrapper.appendChild(resumeDiv);
     document.body.appendChild(wrapper);
 
