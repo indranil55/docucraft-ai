@@ -5,52 +5,59 @@ let selectedFiles = [];
 let sigCanvasInstance = null;
 let previewObjectUrls = [];
 
-// Inject sleek modern UI styles for file previews, cards, and notifications
+// Inject sleek dark-theme UI styles for dropzone, file previews, cards, and notifications
 (function injectDocuCraftStudioStyles() {
   if (document.getElementById('docucraft-studio-ui-styles')) return;
   const style = document.createElement('style');
   style.id = 'docucraft-studio-ui-styles';
   style.textContent = `
     #wsDropzone {
-      border: 2px dashed #93c5fd !important;
-      background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%) !important;
+      border: 2px dashed #3b82f6 !important;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%) !important;
+      color: #f8fafc !important;
       border-radius: 14px !important;
       padding: 22px 16px !important;
       text-align: center;
       transition: all 0.25s ease !important;
       cursor: pointer;
     }
+    #wsDropzone p, #wsDropText {
+      color: #e2e8f0 !important;
+    }
+    #wsDropzone i {
+      color: #60a5fa !important;
+    }
     #wsDropzone:hover, #wsDropzone.dc-drag-over {
-      border-color: #2563eb !important;
-      background: #dbeafe !important;
+      border-color: #60a5fa !important;
+      background: #1e293b !important;
       transform: translateY(-1px);
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.22);
     }
     .dc-files-wrapper {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
+      background: #0f172a !important;
+      border: 1px solid #334155 !important;
       border-radius: 14px;
       padding: 12px;
       margin-top: 12px;
       max-height: 250px;
       overflow-y: auto;
-      box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.04);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
     }
     .dc-files-header {
       font-size: 12.5px;
       font-weight: 700;
-      color: #0f172a;
+      color: #f8fafc !important;
       margin-bottom: 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding-bottom: 8px;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid #1e293b !important;
     }
     .dc-clear-btn {
-      background: #fee2e2;
-      color: #b91c1c;
-      border: 1px solid #fecaca;
+      background: rgba(239, 68, 68, 0.15) !important;
+      color: #fca5a5 !important;
+      border: 1px solid rgba(239, 68, 68, 0.35) !important;
       padding: 4px 10px;
       border-radius: 6px;
       font-size: 11px;
@@ -59,18 +66,19 @@ let previewObjectUrls = [];
       transition: all 0.2s;
     }
     .dc-clear-btn:hover {
-      background: #fecaca;
+      background: rgba(239, 68, 68, 0.28) !important;
+      color: #ffffff !important;
     }
     .dc-file-card {
       display: flex;
       align-items: center;
       gap: 12px;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: #1e293b !important;
+      border: 1px solid #334155 !important;
       border-radius: 12px;
       padding: 9px 10px;
       margin-bottom: 8px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
       transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
       animation: dcCardFadeIn 0.22s ease-out;
     }
@@ -78,8 +86,8 @@ let previewObjectUrls = [];
       margin-bottom: 0;
     }
     .dc-file-card:hover {
-      border-color: #93c5fd;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+      border-color: #3b82f6 !important;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.18);
     }
     @keyframes dcCardFadeIn {
       from { opacity: 0; transform: translateY(4px); }
@@ -96,17 +104,11 @@ let previewObjectUrls = [];
       align-items: center;
       justify-content: center;
       position: relative;
-      border: 1px solid #e2e8f0;
-      background: #f1f5f9;
+      border: 1px solid #334155 !important;
+      background: #0f172a !important;
       cursor: pointer;
     }
-    .dc-file-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .dc-file-thumb canvas {
+    .dc-file-thumb img, .dc-file-thumb canvas {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -116,7 +118,7 @@ let previewObjectUrls = [];
       position: absolute;
       bottom: 2px;
       right: 2px;
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.85);
       color: #ffffff;
       font-size: 9px;
       padding: 2px 4px;
@@ -131,7 +133,7 @@ let previewObjectUrls = [];
     .dc-file-name {
       font-size: 13px;
       font-weight: 700;
-      color: #0f172a;
+      color: #f8fafc !important;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -143,7 +145,7 @@ let previewObjectUrls = [];
       align-items: center;
       gap: 6px;
       font-size: 11px;
-      color: #64748b;
+      color: #94a3b8 !important;
       font-weight: 600;
     }
     .dc-type-badge {
@@ -164,9 +166,9 @@ let previewObjectUrls = [];
       width: 28px;
       height: 28px;
       border-radius: 7px;
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
-      color: #475569;
+      border: 1px solid #334155 !important;
+      background: #0f172a !important;
+      color: #cbd5e1 !important;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
@@ -176,17 +178,17 @@ let previewObjectUrls = [];
       transition: all 0.15s;
     }
     .dc-icon-btn:hover {
-      background: #e2e8f0;
-      color: #0f172a;
+      background: #334155 !important;
+      color: #ffffff !important;
     }
     .dc-icon-btn.dc-remove-btn {
-      background: #fef2f2;
-      border-color: #fecaca;
-      color: #dc2626;
+      background: rgba(239, 68, 68, 0.15) !important;
+      border-color: rgba(239, 68, 68, 0.35) !important;
+      color: #f87171 !important;
     }
     .dc-icon-btn.dc-remove-btn:hover {
-      background: #fee2e2;
-      color: #991b1b;
+      background: rgba(239, 68, 68, 0.3) !important;
+      color: #ffffff !important;
     }
     #wsActionBtn {
       background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
@@ -196,12 +198,12 @@ let previewObjectUrls = [];
       padding: 13px 18px !important;
       font-size: 15px !important;
       font-weight: 700 !important;
-      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28) !important;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35) !important;
       transition: transform 0.15s ease, box-shadow 0.15s ease !important;
     }
     #wsActionBtn:hover:not(:disabled) {
       transform: translateY(-1px);
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.36) !important;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.45) !important;
     }
     #wsActionBtn:disabled {
       opacity: 0.7;
@@ -221,7 +223,7 @@ let previewObjectUrls = [];
       display: flex;
       align-items: center;
       gap: 10px;
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.35);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
       border: 1px solid #334155;
       z-index: 100005;
       opacity: 0;
@@ -236,7 +238,7 @@ let previewObjectUrls = [];
     .dc-lightbox {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(11, 15, 25, 0.9);
       backdrop-filter: blur(6px);
       z-index: 100006;
       display: flex;
@@ -245,7 +247,8 @@ let previewObjectUrls = [];
       padding: 20px;
     }
     .dc-lightbox-card {
-      background: #ffffff;
+      background: #1e293b !important;
+      border: 1px solid #334155 !important;
       border-radius: 16px;
       padding: 16px;
       max-width: 92vw;
@@ -254,19 +257,19 @@ let previewObjectUrls = [];
       flex-direction: column;
       align-items: center;
       gap: 10px;
-      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
+      color: #f8fafc !important;
     }
     .dc-lightbox-card img, .dc-lightbox-card canvas {
       max-width: 84vw;
       max-height: 70vh;
       border-radius: 10px;
       object-fit: contain;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #334155;
     }
   `;
   document.head.appendChild(style);
 })();
-
 function loadScript(url) {
   return new Promise((resolve, reject) => {
     if (document.querySelector(`script[src="${url}"]`)) {
