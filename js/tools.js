@@ -351,7 +351,7 @@ function openCustomModal(modalId) {
   document.body.style.overflow = 'hidden';
   document.body.classList.add('modal-open');
   try {
-    history.pushState({ modalOpen: true, target: modalId }, '', window.location.pathname + '#modal-' + modalId);
+    history.pushState({ modalOpen: true, target: modalId }, '', window.location.pathname + '#modal-' + encodeURIComponent(String(modalId || '')));
   } catch (e) {}
 }
 
