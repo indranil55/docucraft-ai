@@ -270,6 +270,7 @@ let previewObjectUrls = [];
   `;
   document.head.appendChild(style);
 })();
+
 function loadScript(url) {
   return new Promise((resolve, reject) => {
     if (document.querySelector(`script[src="${url}"]`)) {
@@ -999,7 +1000,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function escapeHtml(value) {
-  return String(value)
+  return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -1142,12 +1143,19 @@ async function openFileQuickPreview(index) {
 
   const header = document.createElement('div');
   header.style.cssText = 'width:100%; display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;';
-  header.innerHTML = `
-    <span style="font-size:13px; font-weight:700; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65vw;">
-      ${escapeHtml(file.name)} (${formatReadableBytes(file.size)})
-    </span>
-    <button type="button" onclick="document.getElementById('dcQuickLightbox')?.remove()" style="background:#fee2e2; color:#dc2626; border:none; border-radius:8px; padding:4px 10px; font-weight:700; cursor:pointer;">Close</button>
-  `;
+
+  const titleSpan = document.createElement('span');
+  titleSpan.style.cssText = 'font-size:13px; font-weight:700; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65vw;';
+  titleSpan.textContent = `${file.name} (${formatReadableBytes(file.size)})`;
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.style.cssText = 'background:#fee2e2; color:#dc2626; border:none; border-radius:8px; padding:4px 10px; font-weight:700; cursor:pointer;';
+  closeBtn.textContent = 'Close';
+  closeBtn.onclick = () => modal.remove();
+
+  header.appendChild(titleSpan);
+  header.appendChild(closeBtn);
   card.appendChild(header);
 
   if (meta.category === 'image') {
@@ -1186,11 +1194,22 @@ async function openFileQuickPreview(index) {
   } else {
     const info = document.createElement('div');
     info.style.cssText = 'padding: 24px; text-align:center; color:#334155;';
-    info.innerHTML = `
-      <i class="fa-solid ${meta.icon}" style="font-size:48px; color:${meta.badgeColor}; margin-bottom:10px;"></i>
-      <div style="font-weight:700; font-size:15px;">${escapeHtml(file.name)}</div>
-      <div style="font-size:13px; color:#64748b; margin-top:4px;">${meta.label} • ${formatReadableBytes(file.size)}</div>
-    `;
+
+    const iconEl = document.createElement('i');
+    iconEl.className = `fa-solid ${meta.icon}`;
+    iconEl.style.cssText = `font-size:48px; color:${meta.badgeColor}; margin-bottom:10px;`;
+
+    const nameEl = document.createElement('div');
+    nameEl.style.cssText = 'font-weight:700; font-size:15px;';
+    nameEl.textContent = file.name;
+
+    const subEl = document.createElement('div');
+    subEl.style.cssText = 'font-size:13px; color:#64748b; margin-top:4px;';
+    subEl.textContent = `${meta.label} • ${formatReadableBytes(file.size)}`;
+
+    info.appendChild(iconEl);
+    info.appendChild(nameEl);
+    info.appendChild(subEl);
     card.appendChild(info);
   }
 
@@ -1268,8 +1287,8 @@ function renderFileList() {
         <div class="dc-file-info">
           <div class="dc-file-name" title="${safeFileName}">${index + 1}. ${safeFileName}</div>
           <div class="dc-file-meta">
-            <span class="dc-type-badge" style="background:${meta.badgeBg}; color:${meta.badgeColor};">${meta.label}</span>
-            <span>${fileSize}</span>
+            <span class="dc-type-badge" style="background:${meta.badgeBg}; color:${meta.badgeColor};">${escapeHtml(meta.label)}</span>
+            <span>${escapeHtml(fileSize)}</span>
             <span id="${dimSpanId}"></span>
           </div>
         </div>
@@ -2013,9 +2032,9 @@ async function executeToolAction() {
       const jsPdfLib = await ensureJsPdfLoaded();
       const { jsPDF } = jsPdfLib || window.jspdf;
       const pdf = new jsPDF();
-      const tempDiv = document.createElement('div');
-      tempDiv.textContent = htmlText;
-      const plainText = tempDiv.innerText || tempDiv.textContent;
+      const parser = new DOMParser();
+      const parsedDoc = parser.parseFromString(htmlText, 'text/html');
+      const plainText = (parsedDoc.body && parsedDoc.body.textContent) ? parsedDoc.body.textContent : '';
       const splitText = pdf.splitTextToSize(plainText, 180);
       pdf.text(splitText, 15, 15);
       downloadBlob(pdf.output('blob'), 'Converted_HTML.pdf', 'application/pdf');
@@ -2200,7 +2219,16 @@ function showSuccessPopup(msg) {
   const toast = document.createElement('div');
   toast.id = 'dcSuccessToast';
   toast.className = 'dc-toast';
-  toast.innerHTML = `<i class="fa-solid fa-circle-check" style="color:#22c55e; font-size:18px;"></i><span>${escapeHtml(msg)}</span>`;
+
+  const icon = document.createElement('i');
+  icon.className = 'fa-solid fa-circle-check';
+  icon.style.cssText = 'color:#22c55e; font-size:18px;';
+
+  const textSpan = document.createElement('span');
+  textSpan.textContent = msg;
+
+  toast.appendChild(icon);
+  toast.appendChild(textSpan);
   document.body.appendChild(toast);
 
   requestAnimationFrame(() => toast.classList.add('show'));
