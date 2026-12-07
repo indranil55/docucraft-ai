@@ -2303,18 +2303,7 @@ async function executeToolAction() {
 
     } else if (activeTool === 'htmlToPdf') {
       setProgress(30, 'Reading HTML file...');
-      const htmlText = await selectedFiles[0].text();
-      const jsPdfLib = await ensureJsPdfLoaded();
-      const { jsPDF } = jsPdfLib || window.jspdf;
-      const pdf = new jsPDF();
-      const parsedHtml = new DOMParser().parseFromString(htmlText, 'text/html');
-     parsedHtml.querySelectorAll('script, style, noscript, template').forEach(el => el.remove());
-       const plainText = (parsedHtml.body?.textContent || '')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-      const splitText = pdf.splitTextToSize(plainText, 180);
-      pdf.text(splitText, 15, 15);
+      
       downloadBlob(pdf.output('blob'), 'Converted_HTML.pdf', 'application/pdf');
       showSuccessPopup('HTML Converted to PDF Successfully!');
 
