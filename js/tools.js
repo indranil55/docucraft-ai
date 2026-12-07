@@ -2307,9 +2307,9 @@ async function executeToolAction() {
       const jsPdfLib = await ensureJsPdfLoaded();
       const { jsPDF } = jsPdfLib || window.jspdf;
       const pdf = new jsPDF();
-      const plainText = htmlText
-      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ' ')
-      .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, ' ')
+       const parsedHtml = new DOMParser().parseFromString(htmlText, 'text/html');
+      parsedHtml.querySelectorAll('script, style, noscript, template').forEach(el => el.remove());
+       const plainText = (parsedHtml.body?.textContent || '')
       .replace(/<[^>]+>/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
