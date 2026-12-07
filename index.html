@@ -4075,36 +4075,7 @@ function startVoice() {
     function showTermsModal() { showModal('infoModal'); document.getElementById('infoModalTitle').textContent = 'Terms & Conditions'; document.getElementById('infoModalContent').textContent = 'Provided as is for informational purposes.'; }
     function showDisclaimerModal() { showModal('infoModal'); document.getElementById('infoModalTitle').textContent = 'Disclaimer'; document.getElementById('infoModalContent').textContent = 'Calculators provide estimates for general guidance only.'; }
   </script>
-<!-- Voice Assistant Button -->
-<div style="display: inline-flex; align-items: center; gap: 8px; margin: 10px 0;">
-  <button type="button" onclick="startVoice()" style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 20px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-    🎙️ <span>Voice Command</span>
-  </button>
-  <span id="voice-status" style="font-size: 13px; color: #4b5563;">Click to speak...</span>
-</div>
-<script>
-// Text to Speech Function
-function speakResponse(text) {
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-US';
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-    window.speechSynthesis.speak(utterance);
-  }
-}
-
-// Voice Recognition Setup
-function startVoice() {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const statusEl = document.getElementById("voice-status");
-
-  if (!SpeechRecognition) {
-    alert("Speech Recognition is not supported in this browser. Please use Google Chrome.");
-    return;
-  }
-
+ 
   const recognition = new SpeechRecognition();
   recognition.lang = 'en-US';
   recognition.interimResults = false;
