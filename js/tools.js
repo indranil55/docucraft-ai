@@ -2307,12 +2307,12 @@ async function executeToolAction() {
       const jsPdfLib = await ensureJsPdfLoaded();
       const { jsPDF } = jsPdfLib || window.jspdf;
       const pdf = new jsPDF();
-      const parser = new DOMParser();
-      const parsedDoc = parser.parseFromString(htmlText, 'text/html');
-      parsedDoc.querySelectorAll('script, style').forEach(el => el.remove());
-      const plainText = (parsedDoc.body && parsedDoc.body.textContent)
-        ? parsedDoc.body.textContent.replace(/\s+/g, ' ').trim()
-        : '';
+      const plainText = htmlText
+        .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ' ')
+        .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
       const splitText = pdf.splitTextToSize(plainText, 180);
       pdf.text(splitText, 15, 15);
       downloadBlob(pdf.output('blob'), 'Converted_HTML.pdf', 'application/pdf');
