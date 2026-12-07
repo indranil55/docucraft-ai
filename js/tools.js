@@ -438,6 +438,16 @@ function revokePreviewUrls() {
   previewObjectUrls = [];
 }
 
+function createSafeBlobUrl(file) {
+  if (!(file instanceof Blob)) return '';
+  const rawUrl = URL.createObjectURL(file);
+  if (typeof rawUrl === 'string' && rawUrl.startsWith('blob:')) {
+    previewObjectUrls.push(rawUrl);
+    return rawUrl;
+  }
+  return '';
+}
+
 function setElementText(el, value) {
   if (!el) return;
   el.textContent = String(value ?? '');
@@ -1242,11 +1252,13 @@ async function openFileQuickPreview(index) {
   card.appendChild(header);
 
   if (meta.category === 'image') {
-    const img = document.createElement('img');
-    const url = URL.createObjectURL(file);
-    img.src = url;
-    img.onload = () => URL.revokeObjectURL(url);
-    card.appendChild(img);
+    const imgUrl = createSafeBlobUrl(file);
+    if (imgUrl) {
+      const img = document.createElement('img');
+      img.alt = file.name;
+      img.src = imgUrl;
+      card.appendChild(img);
+    }
   } else if (meta.category === 'pdf') {
     const status = document.createElement('p');
     status.style.cssText = 'font-size:13px; color:#cbd5e1; margin:16px 0;';
@@ -1353,19 +1365,19 @@ function renderFloatingAddedMediaStage(parentWrapper) {
     mediaBox.className = 'dc-floating-media-box';
 
     if (meta.category === 'image') {
-      const floatUrl = URL.createObjectURL(file);
-      previewObjectUrls.push(floatUrl);
-
-      const floatImg = document.createElement('img');
-      floatImg.src = floatUrl;
-      floatImg.alt = file.name;
-      floatImg.onload = function () {
-        const specEl = document.getElementById(specId);
-        if (specEl) {
-          specEl.textContent = `${this.naturalWidth}×${this.naturalHeight} px • ${formatReadableBytes(file.size)}`;
-        }
-      };
-      mediaBox.appendChild(floatImg);
+      const floatUrl = createSafeBlobUrl(file);
+      if (floatUrl) {
+        const floatImg = document.createElement('img');
+        floatImg.alt = file.name;
+        floatImg.onload = function () {
+          const specEl = document.getElementById(specId);
+          if (specEl) {
+            specEl.textContent = `${this.naturalWidth}×${this.naturalHeight} px • ${formatReadableBytes(file.size)}`;
+          }
+        };
+        floatImg.src = floatUrl;
+        mediaBox.appendChild(floatImg);
+      }
     } else if (meta.category === 'pdf') {
       const pdfCv = document.createElement('canvas');
       pdfCv.id = pdfPreviewCanvasId;
@@ -1455,25 +1467,25 @@ function renderFileList() {
     thumb.onclick = () => openFileQuickPreview(index);
 
     if (meta.category === 'image') {
-      const objUrl = URL.createObjectURL(file);
-      previewObjectUrls.push(objUrl);
+      const objUrl = createSafeBlobUrl(file);
+      if (objUrl) {
+        const img = document.createElement('img');
+        img.alt = file.name;
+        img.onload = function () {
+          const d = document.getElementById(dimSpanId);
+          if (d) d.textContent = `• ${this.naturalWidth}×${this.naturalHeight} px`;
+        };
+        img.src = objUrl;
 
-      const img = document.createElement('img');
-      img.src = objUrl;
-      img.alt = file.name;
-      img.onload = function () {
-        const d = document.getElementById(dimSpanId);
-        if (d) d.textContent = `• ${this.naturalWidth}×${this.naturalHeight} px`;
-      };
+        const zoomSpan = document.createElement('span');
+        zoomSpan.className = 'dc-thumb-zoom';
+        const zoomIcon = document.createElement('i');
+        zoomIcon.className = 'fa-solid fa-magnifying-glass-plus';
+        zoomSpan.appendChild(zoomIcon);
 
-      const zoomSpan = document.createElement('span');
-      zoomSpan.className = 'dc-thumb-zoom';
-      const zoomIcon = document.createElement('i');
-      zoomIcon.className = 'fa-solid fa-magnifying-glass-plus';
-      zoomSpan.appendChild(zoomIcon);
-
-      thumb.appendChild(img);
-      thumb.appendChild(zoomSpan);
+        thumb.appendChild(img);
+        thumb.appendChild(zoomSpan);
+      }
     } else if (meta.category === 'pdf') {
       const fallback = document.createElement('div');
       fallback.className = 'dc-pdf-fallback';
@@ -2683,6 +2695,38 @@ function buildResumeDomElement({ name, email, phone, address, summary, skills })
   return resumeDiv;
 }
 
+function buildEscapedResumeWordHtml({ name, email, phone, address, summary, skills }) {
+  const contactParts = [];
+  if (email) contactParts.push(`<strong>Email:</strong> ${escapeHtml(email)}`);
+  if (phone) contactParts.push(`<strong>Phone:</strong> ${escapeHtml(phone)}`);
+
+  const innerResumeHtml = `
+    <div style="width:186mm; padding:8mm; font-family:'Segoe UI', Arial, sans-serif; color:#1e293b; background:#ffffff; box-sizing:border-box;">
+      <div style="border-bottom: 2px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 18px;">
+        <h1 style="margin: 0 0 6px 0; font-size: 24pt; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(name)}</h1>
+        <div style="font-size: 10.5pt; color: #475569;">${contactParts.join(' &nbsp;|&nbsp; ') || 'Professional Curriculum Vitae'}</div>
+        ${address ? `<div style="font-size: 10pt; color: #475569; margin-top: 4px;"><strong>Address:</strong> ${escapeHtml(address)}</div>` : ''}
+      </div>
+      ${summary ? `
+      <div style="margin-bottom: 18px;">
+        <h2 style="margin: 0 0 8px 0; font-size: 12.5pt; color: #1d4ed8; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">Professional Summary &amp; Experience</h2>
+        <p style="margin: 0; font-size: 10.5pt; line-height: 1.6; white-space: pre-wrap; color: #334155;">${escapeHtml(summary)}</p>
+      </div>` : ''}
+      ${skills ? `
+      <div style="margin-bottom: 18px;">
+        <h2 style="margin: 0 0 8px 0; font-size: 12.5pt; color: #1d4ed8; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">Education &amp; Skills</h2>
+        <p style="margin: 0; font-size: 10.5pt; line-height: 1.6; white-space: pre-wrap; color: #334155;">${escapeHtml(skills)}</p>
+      </div>` : ''}
+    </div>
+  `;
+
+  return `<!DOCTYPE html>
+<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head><meta charset="utf-8"><title>${escapeHtml(name)} - Resume</title>
+<style>@page { size: A4; margin: 20mm; } body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; background-color: #ffffff; }</style>
+</head><body style="background-color: #ffffff;">${innerResumeHtml}</body></html>`;
+}
+
 async function generateResumeDownload(e) {
   const evt = e || window.event;
   const btn = evt && evt.target ? evt.target.closest('button') : null;
@@ -2754,13 +2798,7 @@ async function generateResumeA4(format, e) {
   const safeFileName = fields.name.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'Professional_Resume';
 
   if (format === 'word') {
-    const resumeDom = buildResumeDomElement(fields);
-    const serializedBody = new XMLSerializer().serializeToString(resumeDom);
-    const wordDocHtml = `<!DOCTYPE html>
-<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-<head><meta charset="utf-8"><title>${escapeHtml(fields.name)} - Resume</title>
-<style>@page { size: A4; margin: 20mm; } body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; background-color: #ffffff; }</style>
-</head><body style="background-color: #ffffff;">${serializedBody}</body></html>`;
+    const wordDocHtml = buildEscapedResumeWordHtml(fields);
     const blob = new Blob(['\ufeff', wordDocHtml], { type: 'application/msword;charset=utf-8' });
     downloadBlob(blob, `${safeFileName}_Resume_A4.doc`, 'application/msword');
     showSuccessPopup('A4 Word Resume (.doc) Downloaded Successfully!');
