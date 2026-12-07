@@ -3,7 +3,6 @@
 let activeTool = '';
 let selectedFiles = [];
 let sigCanvasInstance = null;
-let previewObjectUrls = [];
 
 (function injectDocuCraftStudioStyles() {
   if (document.getElementById('docucraft-studio-ui-styles')) return;
@@ -431,21 +430,16 @@ function openCustomModal(modalId) {
   } catch (e) {}
 }
 
-function revokePreviewUrls() {
-  previewObjectUrls.forEach(url => {
-    try { URL.revokeObjectURL(url); } catch (e) {}
-  });
-  previewObjectUrls = [];
-}
-
-function createSafeBlobUrl(file) {
-  if (!(file instanceof Blob)) return '';
-  const rawUrl = URL.createObjectURL(file);
-  if (typeof rawUrl === 'string' && rawUrl.startsWith('blob:')) {
-    previewObjectUrls.push(rawUrl);
-    return rawUrl;
-  }
-  return '';
+function setSafeImageSrc(imgEl, file) {
+  if (!imgEl || !(file instanceof Blob)) return;
+  const reader = new FileReader();
+  reader.onload = function () {
+    const result = typeof reader.result === 'string' ? reader.result : '';
+    if (/^data:image\/(png|jpeg|jpg|webp|gif|bmp);base64,/i.test(result)) {
+      imgEl.src = result;
+    }
+  };
+  reader.readAsDataURL(file);
 }
 
 function setElementText(el, value) {
@@ -486,7 +480,6 @@ function launchTool(rawToolKey) {
   }
 
   activeTool = toolKey;
-  revokePreviewUrls();
   selectedFiles = [];
 
   const overlay = document.getElementById('workspaceOverlay');
@@ -1020,7 +1013,6 @@ function closeWorkspace() {
   if (overlay) overlay.style.display = 'none';
   document.body.style.overflow = '';
   document.body.classList.remove('modal-open');
-  revokePreviewUrls();
   if (window.location.hash.includes('#tool-')) {
     try {
       history.replaceState(null, '', window.location.pathname);
@@ -1252,13 +1244,10 @@ async function openFileQuickPreview(index) {
   card.appendChild(header);
 
   if (meta.category === 'image') {
-    const imgUrl = createSafeBlobUrl(file);
-    if (imgUrl) {
-      const img = document.createElement('img');
-      img.alt = file.name;
-      img.src = imgUrl;
-      card.appendChild(img);
-    }
+    const img = document.createElement('img');
+    img.alt = file.name;
+    setSafeImageSrc(img, file);
+    card.appendChild(img);
   } else if (meta.category === 'pdf') {
     const status = document.createElement('p');
     status.style.cssText = 'font-size:13px; color:#cbd5e1; margin:16px 0;';
@@ -1365,19 +1354,16 @@ function renderFloatingAddedMediaStage(parentWrapper) {
     mediaBox.className = 'dc-floating-media-box';
 
     if (meta.category === 'image') {
-      const floatUrl = createSafeBlobUrl(file);
-      if (floatUrl) {
-        const floatImg = document.createElement('img');
-        floatImg.alt = file.name;
-        floatImg.onload = function () {
-          const specEl = document.getElementById(specId);
-          if (specEl) {
-            specEl.textContent = `${this.naturalWidth}×${this.naturalHeight} px • ${formatReadableBytes(file.size)}`;
-          }
-        };
-        floatImg.src = floatUrl;
-        mediaBox.appendChild(floatImg);
-      }
+      const floatImg = document.createElement('img');
+      floatImg.alt = file.name;
+      floatImg.onload = function () {
+        const specEl = document.getElementById(specId);
+        if (specEl) {
+          specEl.textContent = `${this.naturalWidth}×${this.naturalHeight} px • ${formatReadableBytes(file.size)}`;
+        }
+      };
+      setSafeImageSrc(floatImg, file);
+      mediaBox.appendChild(floatImg);
     } else if (meta.category === 'pdf') {
       const pdfCv = document.createElement('canvas');
       pdfCv.id = pdfPreviewCanvasId;
@@ -1419,7 +1405,6 @@ function renderFileList() {
   const listContainer = document.getElementById('wsFileList');
   if (!listContainer) return;
 
-  revokePreviewUrls();
   listContainer.replaceChildren();
 
   if (selectedFiles.length === 0) {
@@ -1467,25 +1452,22 @@ function renderFileList() {
     thumb.onclick = () => openFileQuickPreview(index);
 
     if (meta.category === 'image') {
-      const objUrl = createSafeBlobUrl(file);
-      if (objUrl) {
-        const img = document.createElement('img');
-        img.alt = file.name;
-        img.onload = function () {
-          const d = document.getElementById(dimSpanId);
-          if (d) d.textContent = `• ${this.naturalWidth}×${this.naturalHeight} px`;
-        };
-        img.src = objUrl;
+      const img = document.createElement('img');
+      img.alt = file.name;
+      img.onload = function () {
+        const d = document.getElementById(dimSpanId);
+        if (d) d.textContent = `• ${this.naturalWidth}×${this.naturalHeight} px`;
+      };
+      setSafeImageSrc(img, file);
 
-        const zoomSpan = document.createElement('span');
-        zoomSpan.className = 'dc-thumb-zoom';
-        const zoomIcon = document.createElement('i');
-        zoomIcon.className = 'fa-solid fa-magnifying-glass-plus';
-        zoomSpan.appendChild(zoomIcon);
+      const zoomSpan = document.createElement('span');
+      zoomSpan.className = 'dc-thumb-zoom';
+      const zoomIcon = document.createElement('i');
+      zoomIcon.className = 'fa-solid fa-magnifying-glass-plus';
+      zoomSpan.appendChild(zoomIcon);
 
-        thumb.appendChild(img);
-        thumb.appendChild(zoomSpan);
-      }
+      thumb.appendChild(img);
+      thumb.appendChild(zoomSpan);
     } else if (meta.category === 'pdf') {
       const fallback = document.createElement('div');
       fallback.className = 'dc-pdf-fallback';
@@ -1652,17 +1634,15 @@ async function loadImageFast(file) {
     } catch (e) {}
   }
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(img);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = String(reader.result || '');
     };
-    img.onerror = (err) => {
-      URL.revokeObjectURL(url);
-      reject(err);
-    };
-    img.src = url;
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
   });
 }
 
@@ -2329,7 +2309,10 @@ async function executeToolAction() {
       const pdf = new jsPDF();
       const parser = new DOMParser();
       const parsedDoc = parser.parseFromString(htmlText, 'text/html');
-      const plainText = (parsedDoc.body && parsedDoc.body.textContent) ? parsedDoc.body.textContent : '';
+      parsedDoc.querySelectorAll('script, style').forEach(el => el.remove());
+      const plainText = (parsedDoc.body && parsedDoc.body.textContent)
+        ? parsedDoc.body.textContent.replace(/\s+/g, ' ').trim()
+        : '';
       const splitText = pdf.splitTextToSize(plainText, 180);
       pdf.text(splitText, 15, 15);
       downloadBlob(pdf.output('blob'), 'Converted_HTML.pdf', 'application/pdf');
