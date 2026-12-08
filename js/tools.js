@@ -667,7 +667,7 @@ function launchTool(rawToolKey) {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; margin-bottom: 10px;">
           <div class="form-group">
             <label style="font-weight:600; font-size:12px; display:block; margin-bottom:4px;">Download Type:</label>
-            <select id="optPassportType" class="form-control" style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #d1d5db; border-radius:8px;">
+            <select id="optPassportType" class="form-control" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px;">
               <option value="grid" selected>Passport Grid Sheet</option>
               <option value="single">Single Photo (3.5x4.5 cm)</option>
               <option value="both">Both (Single + Grid Sheet)</option>
@@ -675,7 +675,7 @@ function launchTool(rawToolKey) {
           </div>
           <div class="form-group">
             <label style="font-weight:600; font-size:12px; display:block; margin-bottom:4px;">Number of Copies:</label>
-            <select id="optPassportCopies" class="form-control" style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #d1d5db; border-radius:8px;">
+            <select id="optPassportCopies" class="form-control" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px;">
               <option value="1">1 Photo</option>
               <option value="2">2 Photos (1x2)</option>
               <option value="4">4 Photos (2x2)</option>
@@ -689,7 +689,7 @@ function launchTool(rawToolKey) {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
           <div class="form-group">
             <label style="font-weight:600; font-size:12px; display:block; margin-bottom:4px;">Photo Border:</label>
-            <select id="optPassportBorder" class="form-control" style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #d1d5db; border-radius:8px;">
+            <select id="optPassportBorder" class="form-control" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px;">
               <option value="thin" selected>Thin Cutting Border</option>
               <option value="none">No Border</option>
               <option value="black">Dark Border</option>
@@ -697,35 +697,10 @@ function launchTool(rawToolKey) {
           </div>
           <div class="form-group">
             <label style="font-weight:600; font-size:12px; display:block; margin-bottom:4px;">Save File Name:</label>
-            <input type="text" id="optPassportFileName" class="form-control" value="Passport_Photo" style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #d1d5db; border-radius:8px;">
+            <input type="text" id="optPassportFileName" class="form-control" value="Passport_Photo" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px;">
           </div>
         </div>`;
     }
-  } else if (toolKey === 'photoResizer') { // Replace 'photoResizer' with your exact Resizer toolKey if different
-    setElementText(title, 'Photo & Sign KB / MB Resizer');
-    setElementText(desc, 'Compress and resize photos or signatures to an exact KB or MB target size.');
-    setElementText(dropText, 'Tap or drop photo / signature');
-    if (customUI) {
-      customUI.innerHTML = `
-        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 12px; margin-bottom: 10px;">
-          <div class="form-group">
-            <label style="font-weight:600; font-size:12px; display:block; margin-bottom:4px;">Target Size:</label>
-            <input type="number" id="optTargetSize" class="form-control" value="50" min="1" style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #d1d5db; border-radius:8px;">
-          </div>
-          <div class="form-group">
-            <label style="font-weight:600; font-size:12px; display:block; margin-bottom:4px;">Unit:</label>
-            <select id="optTargetUnit" class="form-control" style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #d1d5db; border-radius:8px;">
-              <option value="KB" selected>KB</option>
-              <option value="MB">MB</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-group" style="margin-bottom: 10px;">
-          <label style="font-weight:600; font-size:12px; display:block; margin-bottom:4px;">Save File Name:</label>
-          <input type="text" id="optResizerFileName" class="form-control" value="Resized_Photo" style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #d1d5db; border-radius:8px;">
-        </div>`;
-    }
-  }
   } else if (toolKey === 'unlock') {
     setElementText(title, 'Unlock PDF');
     setElementText(desc, 'Remove owner passwords and editing restrictions securely from your PDF.');
