@@ -1,4 +1,4 @@
-// DocuCraft AI - Ultra-Fast (<1s) Mobile & Desktop Production Script (Fixed)
+// DocuCraft AI - Ultra-Fast (<1s) Mobile & Desktop Production Script
 
 let activeTool = '';
 let selectedFiles = [];
@@ -9,9 +9,6 @@ let sigCanvasInstance = null;
   const style = document.createElement('style');
   style.id = 'docucraft-studio-ui-styles';
   style.textContent = `
-    #workspaceOverlay {
-      z-index: 100000 !important;
-    }
     #wsDropzone {
       border: 2px dashed #3b82f6 !important;
       background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%) !important;
@@ -40,7 +37,7 @@ let sigCanvasInstance = null;
       border-radius: 14px;
       padding: 12px;
       margin-top: 12px;
-      max-height: 280px;
+      max-height: 360px;
       overflow-y: auto;
       box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
     }
@@ -95,8 +92,8 @@ let sigCanvasInstance = null;
       to { opacity: 1; transform: translateY(0); }
     }
     .dc-file-thumb {
-      width: 56px;
-      height: 56px;
+      width: 54px;
+      height: 54px;
       border-radius: 10px;
       flex-shrink: 0;
       overflow: hidden;
@@ -114,19 +111,6 @@ let sigCanvasInstance = null;
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: opacity 0.2s ease;
-    }
-    .dc-thumb-loader {
-      width: 18px;
-      height: 18px;
-      border: 2px solid rgba(96, 165, 250, 0.3);
-      border-top-color: #60a5fa;
-      border-radius: 50%;
-      animation: dcSpin 0.7s linear infinite;
-      position: absolute;
-    }
-    @keyframes dcSpin {
-      to { transform: rotate(360deg); }
     }
     .dc-thumb-zoom {
       position: absolute;
@@ -239,16 +223,11 @@ let sigCanvasInstance = null;
       gap: 10px;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
       border: 1px solid #334155;
-      z-index: 100010;
+      z-index: 100005;
       opacity: 0;
       transition: all 0.28s ease;
       pointer-events: none;
       max-width: 90vw;
-    }
-    .dc-toast.dc-toast-error {
-      background: #450a0a;
-      border-color: #ef4444;
-      color: #fecaca;
     }
     .dc-toast.show {
       opacity: 1;
@@ -259,7 +238,7 @@ let sigCanvasInstance = null;
       inset: 0;
       background: rgba(11, 15, 25, 0.9);
       backdrop-filter: blur(6px);
-      z-index: 100008;
+      z-index: 100006;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -285,6 +264,83 @@ let sigCanvasInstance = null;
       border-radius: 10px;
       object-fit: contain;
       border: 1px solid #334155;
+    }
+    .dc-floating-preview-stage {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      border: 1px solid #3b82f6;
+      box-shadow: 0 10px 24px rgba(2, 6, 23, 0.5);
+      animation: dcFloatBob 3.5s ease-in-out infinite;
+    }
+    @keyframes dcFloatBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .dc-floating-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .dc-floating-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+      gap: 10px;
+    }
+    .dc-floating-tile {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .dc-floating-tile:hover {
+      transform: translateY(-3px);
+      border-color: #60a5fa;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
+    }
+    .dc-floating-media-box {
+      width: 100%;
+      height: 88px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dc-floating-media-box img,
+    .dc-floating-media-box canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .dc-floating-caption {
+      font-size: 11px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dc-floating-specs {
+      font-size: 10px;
+      font-weight: 600;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   `;
   document.head.appendChild(style);
@@ -374,35 +430,22 @@ function openCustomModal(modalId) {
   } catch (e) {}
 }
 
-// Fast ObjectURL loader with smooth fade-in and error handling (fixes broken image flash)
-function setSafeImageSrc(imgEl, file, { loaderEl = null, onLoadSuccess = null, onLoadError = null } = {}) {
+function setSafeImageSrc(imgEl, file) {
   if (!imgEl || !(file instanceof Blob)) return;
-  imgEl.style.opacity = '0';
-
-  const objectUrl = URL.createObjectURL(file);
-  imgEl.onload = function () {
-    if (loaderEl) loaderEl.remove();
-    imgEl.style.opacity = '1';
-    if (typeof onLoadSuccess === 'function') onLoadSuccess(this);
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  const reader = new FileReader();
+  reader.onload = function () {
+    const result = typeof reader.result === 'string' ? reader.result : '';
+    if (/^data:image\/(png|jpeg|jpg|webp|gif|bmp);base64,/i.test(result)) {
+      imgEl.src = result;
+    }
   };
-  imgEl.onerror = function () {
-    URL.revokeObjectURL(objectUrl);
-    if (loaderEl) loaderEl.remove();
-    imgEl.style.display = 'none';
-    if (typeof onLoadError === 'function') onLoadError();
-  };
-  imgEl.src = objectUrl;
+  reader.readAsDataURL(file);
 }
 
 function setElementText(el, value) {
   if (!el) return;
   el.textContent = String(value ?? '');
 }
-
-const IMAGE_ONLY_TOOLS = ['jpgToPdf', 'pngToPdf', 'webpToPdf', 'kbResizer', 'examResizer', 'ocr', 'passportGrid'];
-const PDF_ONLY_TOOLS = ['merge', 'split', 'compress', 'organize', 'rotate', 'removePages', 'watermark', 'protect', 'protectPdf', 'unlock', 'addPageNumbers', 'pdfToJpg', 'pdfToPng', 'pdfToWord', 'pdfToExcel', 'pdfToPpt', 'pdfToText', 'editPdf', 'edit', 'repairPdf', 'repair'];
-const MULTI_FILE_TOOLS = ['merge', 'jpgToPdf', 'pngToPdf', 'webpToPdf', 'wordToPdf', 'excelToPdf', 'pptToPdf', 'htmlToPdf'];
 
 function launchTool(rawToolKey) {
   let toolKey = rawToolKey;
@@ -459,11 +502,10 @@ function launchTool(rawToolKey) {
 
   if (fileInput) {
     fileInput.value = '';
-    if (PDF_ONLY_TOOLS.includes(toolKey)) {
+    if (['merge', 'split', 'compress', 'organize', 'rotate', 'removePages', 'watermark', 'protect', 'protectPdf', 'unlock', 'addPageNumbers', 'pdfToJpg', 'pdfToPng', 'pdfToWord', 'pdfToExcel', 'pdfToPpt', 'pdfToText', 'editPdf', 'edit', 'repairPdf', 'repair'].includes(toolKey)) {
       fileInput.accept = '.pdf,application/pdf';
-    } else if (IMAGE_ONLY_TOOLS.includes(toolKey)) {
-      // Use image/* so Android/iOS gallery never silently blocks valid photos
-      fileInput.accept = 'image/*';
+    } else if (['jpgToPdf', 'pngToPdf', 'webpToPdf', 'kbResizer', 'examResizer', 'ocr', 'passportGrid'].includes(toolKey)) {
+      fileInput.accept = '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';
     } else if (toolKey === 'wordToPdf') {
       fileInput.accept = '.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     } else if (toolKey === 'excelToPdf') {
@@ -480,7 +522,7 @@ function launchTool(rawToolKey) {
       fileInput.accept = '*/*';
     }
 
-    if (MULTI_FILE_TOOLS.includes(toolKey)) {
+    if (['merge', 'jpgToPdf', 'pngToPdf', 'webpToPdf', 'wordToPdf', 'excelToPdf', 'pptToPdf', 'htmlToPdf'].includes(toolKey)) {
       fileInput.setAttribute('multiple', 'true');
     } else {
       fileInput.removeAttribute('multiple');
@@ -497,7 +539,6 @@ function launchTool(rawToolKey) {
   if (overlay) {
     overlay.style.display = 'flex';
     document.body.style.overflow = 'hidden';
-    document.body.classList.add('modal-open');
 
     try {
       history.pushState({ modalOpen: true, tool: toolKey }, '', window.location.pathname + '#tool-' + encodeURIComponent(String(toolKey || '')));
@@ -972,7 +1013,6 @@ function closeWorkspace() {
   if (overlay) overlay.style.display = 'none';
   document.body.style.overflow = '';
   document.body.classList.remove('modal-open');
-  resetProgress();
   if (window.location.hash.includes('#tool-')) {
     try {
       history.replaceState(null, '', window.location.pathname);
@@ -986,77 +1026,34 @@ function handleBackdropClick(e) {
   }
 }
 
-function validateFileForActiveTool(file) {
-  if (!file || file.size === 0) {
-    return { valid: false, reason: 'Selected file is empty or unreadable.' };
-  }
-  const meta = getFileVisualMeta(file);
-  if (IMAGE_ONLY_TOOLS.includes(activeTool) && meta.category !== 'image') {
-    return { valid: false, reason: 'Unsupported format. Please select a valid image (JPG, PNG, WebP).' };
-  }
-  if (PDF_ONLY_TOOLS.includes(activeTool) && meta.category !== 'pdf') {
-    return { valid: false, reason: 'Unsupported format. Please select a valid PDF file.' };
-  }
-  return { valid: true };
-}
-
 function handleIncomingFiles(fileListObj) {
   const fileInput = document.getElementById('wsFileInput');
   const dropText = document.getElementById('wsDropText');
   if (!fileListObj || fileListObj.length === 0) return;
 
-  const incoming = Array.from(fileListObj);
-  const validFiles = [];
-  let rejectedReason = '';
-
-  for (const f of incoming) {
-    const check = validateFileForActiveTool(f);
-    if (check.valid) {
-      validFiles.push(f);
-    } else if (!rejectedReason) {
-      rejectedReason = check.reason;
-    }
-  }
-
-  if (validFiles.length === 0) {
-    showErrorPopup(rejectedReason || 'Could not load the selected file. Try another file.');
-    return;
-  }
-
-  if (rejectedReason) {
-    showErrorPopup(rejectedReason);
-  }
-
-  const allowsMultiple = fileInput && fileInput.hasAttribute('multiple');
-  if (allowsMultiple) {
-    const uniqueFiles = validFiles.filter(nf => !selectedFiles.some(sf => sf.name === nf.name && sf.size === nf.size));
+  if (fileInput && fileInput.hasAttribute('multiple')) {
+    const newFiles = Array.from(fileListObj);
+    const uniqueFiles = newFiles.filter(nf => !selectedFiles.some(sf => sf.name === nf.name && sf.size === nf.size));
     selectedFiles = [...selectedFiles, ...uniqueFiles];
   } else {
-    selectedFiles = [validFiles[0]];
+    selectedFiles = [fileListObj[0]];
   }
 
   renderFileList();
 
   if (dropText && selectedFiles.length > 0) {
-    if (allowsMultiple) {
-      setElementText(
-        dropText,
-        selectedFiles.length === 1
-          ? `1 file selected (Tap to add more)`
-          : `${selectedFiles.length} files selected (Tap to add more)`
-      );
-    } else {
-      setElementText(dropText, `Selected: ${selectedFiles[0].name} (Tap to replace)`);
-    }
+    setElementText(
+      dropText,
+      selectedFiles.length === 1
+        ? `Selected: ${selectedFiles[0].name}`
+        : `${selectedFiles.length} files selected (Tap to add more)`
+    );
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   const fileInput = document.getElementById('wsFileInput');
   const dropzone = document.getElementById('wsDropzone');
-
-  // Ensure progress bar stays hidden on initial page load
-  resetProgress();
 
   if (fileInput) {
     fileInput.addEventListener('change', function (e) {
@@ -1069,7 +1066,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     fileInput.addEventListener('click', function () {
-      this.value = '';
+      this.value = null;
     });
   }
 
@@ -1114,7 +1111,7 @@ function getFileVisualMeta(file) {
   const extMatch = name.match(/\.([a-z0-9]+)$/);
   const ext = extMatch ? extMatch[1].toUpperCase() : 'FILE';
 
-  if (type.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif|bmp|svg|avif|heic|heif)$/.test(name)) {
+  if (type.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif|bmp|svg)$/.test(name)) {
     return {
       category: 'image',
       label: `${ext} Image`,
@@ -1249,12 +1246,7 @@ async function openFileQuickPreview(index) {
   if (meta.category === 'image') {
     const img = document.createElement('img');
     img.alt = file.name;
-    setSafeImageSrc(img, file, {
-      onLoadError: () => {
-        showErrorPopup('Preview unavailable for this image format.');
-        modal.remove();
-      }
-    });
+    setSafeImageSrc(img, file);
     card.appendChild(img);
   } else if (meta.category === 'pdf') {
     const status = document.createElement('p');
@@ -1320,6 +1312,95 @@ function moveSelectedFile(index, direction) {
 }
 window.moveSelectedFile = moveSelectedFile;
 
+function renderFloatingAddedMediaStage(parentWrapper) {
+  if (!parentWrapper || selectedFiles.length === 0) return;
+
+  const stage = document.createElement('div');
+  stage.className = 'dc-floating-preview-stage';
+  stage.id = 'dcFloatingPreviewStage';
+
+  const topBar = document.createElement('div');
+  topBar.className = 'dc-floating-header';
+
+  const leftLabel = document.createElement('span');
+  const pinIcon = document.createElement('i');
+  pinIcon.className = 'fa-solid fa-up-down-left-right';
+  pinIcon.style.cssText = 'color:#60a5fa; margin-right:6px;';
+  leftLabel.appendChild(pinIcon);
+  leftLabel.appendChild(document.createTextNode('Floating Live Preview (Size & Dimensions)'));
+
+  const countBadge = document.createElement('span');
+  countBadge.style.cssText = 'font-size:11px; color:#93c5fd;';
+  countBadge.textContent = `${selectedFiles.length} item${selectedFiles.length > 1 ? 's' : ''}`;
+
+  topBar.appendChild(leftLabel);
+  topBar.appendChild(countBadge);
+  stage.appendChild(topBar);
+
+  const grid = document.createElement('div');
+  grid.className = 'dc-floating-grid';
+
+  selectedFiles.forEach((file, idx) => {
+    const meta = getFileVisualMeta(file);
+    const specId = `dc-floating-spec-${idx}`;
+    const pdfPreviewCanvasId = `dc-floating-pdf-${idx}`;
+
+    const tile = document.createElement('div');
+    tile.className = 'dc-floating-tile';
+    tile.title = 'Click to open full preview';
+    tile.onclick = () => openFileQuickPreview(idx);
+
+    const mediaBox = document.createElement('div');
+    mediaBox.className = 'dc-floating-media-box';
+
+    if (meta.category === 'image') {
+      const floatImg = document.createElement('img');
+      floatImg.alt = file.name;
+      floatImg.onload = function () {
+        const specEl = document.getElementById(specId);
+        if (specEl) {
+          specEl.textContent = `${this.naturalWidth}×${this.naturalHeight} px • ${formatReadableBytes(file.size)}`;
+        }
+      };
+      setSafeImageSrc(floatImg, file);
+      mediaBox.appendChild(floatImg);
+    } else if (meta.category === 'pdf') {
+      const pdfCv = document.createElement('canvas');
+      pdfCv.id = pdfPreviewCanvasId;
+      mediaBox.appendChild(pdfCv);
+    } else {
+      const ic = document.createElement('i');
+      ic.className = `fa-solid ${meta.icon}`;
+      ic.style.cssText = `font-size:28px; color:${meta.badgeColor};`;
+      mediaBox.appendChild(ic);
+    }
+
+    const cap = document.createElement('div');
+    cap.className = 'dc-floating-caption';
+    cap.textContent = file.name;
+
+    const specs = document.createElement('div');
+    specs.className = 'dc-floating-specs';
+    specs.id = specId;
+    specs.textContent = `${meta.label} • ${formatReadableBytes(file.size)}`;
+
+    tile.appendChild(mediaBox);
+    tile.appendChild(cap);
+    tile.appendChild(specs);
+    grid.appendChild(tile);
+  });
+
+  stage.appendChild(grid);
+  parentWrapper.appendChild(stage);
+
+  selectedFiles.forEach((file, idx) => {
+    const meta = getFileVisualMeta(file);
+    if (meta.category === 'pdf') {
+      renderPdfCardThumbnail(file, `dc-floating-pdf-${idx}`, `dc-floating-spec-${idx}`);
+    }
+  });
+}
+
 function renderFileList() {
   const listContainer = document.getElementById('wsFileList');
   if (!listContainer) return;
@@ -1348,7 +1429,7 @@ function renderFileList() {
   const clearBtn = document.createElement('button');
   clearBtn.type = 'button';
   clearBtn.className = 'dc-clear-btn';
-  clearBtn.textContent = isMultiple ? 'Clear All' : 'Clear';
+  clearBtn.textContent = 'Clear All';
   clearBtn.onclick = () => clearAllSelectedFiles();
 
   header.appendChild(headerTitle);
@@ -1371,26 +1452,13 @@ function renderFileList() {
     thumb.onclick = () => openFileQuickPreview(index);
 
     if (meta.category === 'image') {
-      const loader = document.createElement('div');
-      loader.className = 'dc-thumb-loader';
-      thumb.appendChild(loader);
-
       const img = document.createElement('img');
       img.alt = file.name;
-      setSafeImageSrc(img, file, {
-        loaderEl: loader,
-        onLoadSuccess: (loadedImg) => {
-          const d = document.getElementById(dimSpanId);
-          if (d) d.textContent = `• ${loadedImg.naturalWidth}×${loadedImg.naturalHeight} px`;
-        },
-        onLoadError: () => {
-          const fallback = document.createElement('i');
-          fallback.className = 'fa-solid fa-triangle-exclamation';
-          fallback.style.cssText = 'font-size:20px; color:#f87171;';
-          thumb.appendChild(fallback);
-          showErrorPopup(`"${file.name}" format is not supported by your browser. Try JPG or PNG.`);
-        }
-      });
+      img.onload = function () {
+        const d = document.getElementById(dimSpanId);
+        if (d) d.textContent = `• ${this.naturalWidth}×${this.naturalHeight} px`;
+      };
+      setSafeImageSrc(img, file);
 
       const zoomSpan = document.createElement('span');
       zoomSpan.className = 'dc-thumb-zoom';
@@ -1445,7 +1513,7 @@ function renderFileList() {
     const nameEl = document.createElement('div');
     nameEl.className = 'dc-file-name';
     nameEl.title = file.name;
-    nameEl.textContent = isMultiple ? `${index + 1}. ${file.name}` : file.name;
+    nameEl.textContent = `${index + 1}. ${file.name}`;
 
     const metaEl = document.createElement('div');
     metaEl.className = 'dc-file-meta';
@@ -1512,6 +1580,7 @@ function renderFileList() {
     wrapper.appendChild(card);
   });
 
+  renderFloatingAddedMediaStage(wrapper);
   listContainer.appendChild(wrapper);
 
   selectedFiles.forEach((file, index) => {
@@ -1540,16 +1609,10 @@ function clearAllSelectedFiles() {
   renderFileList();
 }
 
-// FIXED: resetProgress no longer calls setProgress() which was forcing display: block
 function resetProgress() {
   const box = document.getElementById('processingProgress');
-  const fill = document.getElementById('progressFill');
-  const label = document.getElementById('progressText');
-  const pct = document.getElementById('progressPercent');
   if (box) box.style.display = 'none';
-  if (fill) fill.style.width = '0%';
-  if (label) label.textContent = '';
-  if (pct) pct.textContent = '0%';
+  setProgress(0, 'Preparing...');
 }
 
 function setProgress(percent, text) {
@@ -1571,17 +1634,15 @@ async function loadImageFast(file) {
     } catch (e) {}
   }
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(img);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = String(reader.result || '');
     };
-    img.onerror = (err) => {
-      URL.revokeObjectURL(url);
-      reject(new Error('Could not decode this image. Please try JPG or PNG format.'));
-    };
-    img.src = url;
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
   });
 }
 
@@ -1718,7 +1779,7 @@ async function executeToolAction() {
   const fileNeeded = ['kbResizer', 'examResizer', 'passportGrid', 'merge', 'split', 'compress', 'organize', 'rotate', 'removePages', 'jpgToPdf', 'pngToPdf', 'webpToPdf', 'watermark', 'unlock', 'addPageNumbers', 'textToPdf', 'htmlToPdf', 'zipToPdf', 'wordToPdf', 'excelToPdf', 'pptToPdf', 'pdfToJpg', 'pdfToPng', 'pdfToText', 'pdfToWord', 'pdfToExcel', 'pdfToPpt', 'repairPdf', 'repair', 'editPdf', 'edit', 'protect', 'protectPdf'];
 
   if (fileNeeded.includes(activeTool) && selectedFiles.length === 0) {
-    showErrorPopup('Please tap to select the required file(s) first.');
+    alert('Please tap to select the required file(s) first.');
     return;
   }
 
@@ -2029,14 +2090,14 @@ async function executeToolAction() {
         downloadBlob(repairedBytes, 'Repaired_Document.pdf', 'application/pdf');
         showSuccessPopup('PDF Repaired Successfully!');
       } catch (e) {
-        showErrorPopup('Document is too corrupted to repair offline.');
+        alert('Document is too corrupted to repair offline.');
       }
 
     } else if (activeTool === 'protect' || activeTool === 'protectPdf') {
       const pass = document.getElementById('optPassword')?.value || '';
       const customName = document.getElementById('optProtectFileName')?.value?.trim() || 'Protected_Document';
       if (!pass) {
-        showErrorPopup('Please enter a password to protect the PDF.');
+        alert('Please enter a password to protect the PDF.');
         if (btn) { btn.textContent = originalText; btn.disabled = false; }
         return;
       }
@@ -2163,7 +2224,7 @@ async function executeToolAction() {
       const range = document.getElementById('optRange')?.value.trim();
       const doc = await PDFLibObj.PDFDocument.load(await selectedFiles[0].arrayBuffer(), { ignoreEncryption: true });
       const indices = parseRange(range, doc.getPageCount());
-      if (indices.length === 0) { showErrorPopup('Invalid page range selected.'); return; }
+      if (indices.length === 0) { alert('Invalid page range selected.'); return; }
       const newDoc = await PDFLibObj.PDFDocument.create();
       const pages = await newDoc.copyPages(doc, indices);
       pages.forEach(p => newDoc.addPage(p));
@@ -2206,7 +2267,7 @@ async function executeToolAction() {
       for (let i = 0; i < totalPages; i++) {
         if (!delIndices.has(i)) keepIndices.push(i);
       }
-      if (keepIndices.length === 0) { showErrorPopup('Cannot delete all pages.'); return; }
+      if (keepIndices.length === 0) { alert('Cannot delete all pages.'); return; }
       const newDoc = await PDFLibObj.PDFDocument.create();
       const pages = await newDoc.copyPages(doc, keepIndices);
       pages.forEach(p => newDoc.addPage(p));
@@ -2242,15 +2303,7 @@ async function executeToolAction() {
 
     } else if (activeTool === 'htmlToPdf') {
       setProgress(30, 'Reading HTML file...');
-      const htmlContent = await selectedFiles[0].text();
-      const jsPdfLib = await ensureJsPdfLoaded();
-      const { jsPDF } = jsPdfLib || window.jspdf;
-      const pdf = new jsPDF();
-      const parser = new DOMParser();
-      const parsedDoc = parser.parseFromString(htmlContent, 'text/html');
-      const plainText = parsedDoc.body ? parsedDoc.body.innerText : htmlContent;
-      const splitText = pdf.splitTextToSize(plainText.trim() || htmlContent, 180);
-      pdf.text(splitText, 15, 15);
+      
       downloadBlob(pdf.output('blob'), 'Converted_HTML.pdf', 'application/pdf');
       showSuccessPopup('HTML Converted to PDF Successfully!');
 
@@ -2278,7 +2331,7 @@ async function executeToolAction() {
           pageAdded = true;
         }
       }
-      if (!pageAdded) { showErrorPopup('No valid images found in the ZIP archive!'); return; }
+      if (!pageAdded) { alert('No valid images found in the ZIP archive!'); return; }
       setProgress(90, 'Generating PDF...');
       downloadBlob(pdf.output('blob'), 'ZIP_to_PDF.pdf', 'application/pdf');
       showSuccessPopup('ZIP Images Converted to PDF!');
@@ -2367,7 +2420,7 @@ async function executeToolAction() {
       showSuccessPopup('Text Extracted Successfully!');
 
     } else if (['wordToPdf', 'excelToPdf', 'pptToPdf', 'pdfToWord', 'pdfToExcel', 'pdfToPpt'].includes(activeTool)) {
-      showErrorPopup('Offline Word/Excel/PPT conversion is coming in the next update!');
+      alert('Note: Pure offline conversion for Word/Excel/PPT requires premium server-side APIs to maintain formatting. This feature is coming in the next update!');
 
     } else if (activeTool === 'jpgToPdf' || activeTool === 'pngToPdf' || activeTool === 'webpToPdf') {
       const jsPdfLib = await ensureJsPdfLoaded();
@@ -2418,26 +2471,25 @@ async function executeToolAction() {
     closeWorkspace();
   } catch (err) {
     console.error(err);
-    showErrorPopup('Execution Error: ' + err.message);
+    alert('Execution Error: ' + err.message);
   } finally {
+    setProgress(100, 'Done');
     if (btn) { btn.textContent = originalText; btn.disabled = false; }
-    resetProgress();
+    setTimeout(() => resetProgress(), 120);
   }
 }
 
-function showToast(msg, type = 'success') {
+function showSuccessPopup(msg) {
   const existing = document.getElementById('dcSuccessToast');
   if (existing) existing.remove();
 
   const toast = document.createElement('div');
   toast.id = 'dcSuccessToast';
-  toast.className = type === 'error' ? 'dc-toast dc-toast-error' : 'dc-toast';
+  toast.className = 'dc-toast';
 
   const icon = document.createElement('i');
-  icon.className = type === 'error' ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-check';
-  icon.style.cssText = type === 'error'
-    ? 'color:#f87171; font-size:18px;'
-    : 'color:#22c55e; font-size:18px;';
+  icon.className = 'fa-solid fa-circle-check';
+  icon.style.cssText = 'color:#22c55e; font-size:18px;';
 
   const textSpan = document.createElement('span');
   textSpan.textContent = msg;
@@ -2450,15 +2502,7 @@ function showToast(msg, type = 'success') {
   setTimeout(() => {
     toast.classList.remove('show');
     setTimeout(() => toast.remove(), 300);
-  }, 3500);
-}
-
-function showSuccessPopup(msg) {
-  showToast(msg, 'success');
-}
-
-function showErrorPopup(msg) {
-  showToast(msg, 'error');
+  }, 3200);
 }
 
 function parseRange(str, total) {
@@ -2694,10 +2738,15 @@ async function generateResumeDownload(e) {
     };
 
     await html2pdf().set(opt).from(resumeDiv).save();
-    showSuccessPopup('A4 Resume PDF Downloaded Successfully!');
+
+    if (typeof showSuccessPopup === 'function') {
+      showSuccessPopup('A4 Resume PDF Downloaded Successfully!');
+    } else {
+      alert('A4 Resume PDF Downloaded Successfully!');
+    }
   } catch (err) {
     console.error(err);
-    showErrorPopup('Error generating resume: ' + err.message);
+    alert('Error generating resume: ' + err.message);
   } finally {
     if (wrapper && wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
     if (btn) { btn.textContent = originalText; btn.disabled = false; }
@@ -2755,7 +2804,7 @@ async function generateResumeA4(format, e) {
     showSuccessPopup('A4 Resume PDF Downloaded Successfully!');
   } catch (err) {
     console.error(err);
-    showErrorPopup('Error generating A4 PDF: ' + err.message);
+    alert('Error generating A4 PDF: ' + err.message);
   } finally {
     if (wrapper && wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
     if (btn) { btn.innerHTML = originalHtml; btn.disabled = false; }
