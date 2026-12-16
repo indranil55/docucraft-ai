@@ -3321,7 +3321,7 @@ function calculateSciResult() {
       triggerDownload(URL.createObjectURL(blob), 'DocuCraft_Notepad_Document.txt');
     }
 
-    // Resume Maker Direct A4 PDF & Word Download Logic (XSS-Safe, No Print Dialog)
+   // Resume Maker A4 PDF & Word Download Logic (XSS-Safe, No External Library)
     function generateResumeA4(type) {
       const rawName = document.getElementById('resumeName').value.trim() || 'My Resume';
       const safeName = escapeResumeHtml(rawName);
@@ -3332,55 +3332,59 @@ function calculateSciResult() {
       const safeSkills = escapeResumeHtml(document.getElementById('resumeSkills').value.trim());
 
       const resumeHtml = `
-        <div style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; color: #111827; padding: 36px 40px; line-height: 1.65; width: 794px; min-height: 1122px; box-sizing: border-box; background: #ffffff;">
-          <h1 style="margin: 0 0 8px 0; color: #1d4ed8; font-size: 28px; font-weight: 800; border-bottom: 2.5px solid #1d4ed8; padding-bottom: 8px;">${safeName}</h1>
-          <p style="margin: 0 0 22px 0; font-size: 13.5px; color: #374151; font-weight: 500;">
+        <div class="resume-sheet">
+          <h1>${safeName}</h1>
+          <p class="contact-line">
             ${safeEmail ? 'Email: ' + safeEmail + ' &nbsp;|&nbsp; ' : ''}
             ${safePhone ? 'Phone: ' + safePhone + ' &nbsp;|&nbsp; ' : ''}
             ${safeAddress ? 'Location: ' + safeAddress : ''}
           </p>
-          <h3 style="color: #0f172a; font-size: 16px; font-weight: 700; margin: 20px 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;">Professional Summary &amp; Experience</h3>
-          <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${safeSummary || 'Not provided'}</p>
-          <h3 style="color: #0f172a; font-size: 16px; font-weight: 700; margin: 22px 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;">Education &amp; Skills</h3>
-          <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${safeSkills || 'Not provided'}</p>
+          <h3>Professional Summary &amp; Experience</h3>
+          <p class="body-text">${safeSummary || 'Not provided'}</p>
+          <h3>Education &amp; Skills</h3>
+          <p class="body-text">${safeSkills || 'Not provided'}</p>
         </div>
       `;
 
-      const fileNameBase = rawName.replace(/\s+/g, '_');
+      const resumeStyles = `
+        @page { size: A4; margin: 15mm; }
+        body { margin: 0; font-family: Arial, sans-serif; color: #111827; background: #ffffff; }
+        .resume-sheet { max-width: 750px; margin: 0 auto; padding: 10px; line-height: 1.6; }
+        h1 { margin: 0 0 6px 0; color: #1d4ed8; font-size: 24px; border-bottom: 2px solid #1d4ed8; padding-bottom: 8px; }
+        .contact-line { margin: 0 0 18px 0; font-size: 13px; color: #374151; word-break: break-word; }
+        h3 { color: #0f172a; font-size: 15px; margin: 18px 0 6px 0; text-transform: uppercase; }
+        .body-text { white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0; word-break: break-word; }
+      `;
 
       if (type === 'word') {
-        const docContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>${safeName} Resume</title></head><body>${resumeHtml}</body></html>`;
+        const docContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>${safeName} Resume</title><style>${resumeStyles}</style></head><body>${resumeHtml}</body></html>`;
         const blob = new Blob(['\ufeff', docContent], { type: 'application/msword' });
-        triggerDownload(URL.createObjectURL(blob), `${fileNameBase}_Resume.doc`);
+        triggerDownload(URL.createObjectURL(blob), `${rawName.replace(/\s+/g, '_')}_Resume.doc`);
         return;
       }
 
-      // Direct A4 PDF Download without Print Preview popup
-      if (typeof html2pdf === 'function') {
-        const container = document.createElement('div');
-        container.style.position = 'fixed';
-        container.style.left = '-9999px';
-        container.style.top = '0';
-        container.innerHTML = resumeHtml;
-        document.body.appendChild(container);
-
-        const opt = {
-          margin: 0,
-          filename: `${fileNameBase}_Resume_A4.pdf`,
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, width: 794 },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        };
-
-        html2pdf().set(opt).from(container.firstElementChild).save().then(() => {
-          document.body.removeChild(container);
-        }).catch(() => {
-          document.body.removeChild(container);
-          alert("PDF generation failed. Please try again.");
-        });
-      } else {
-        alert("PDF generator is loading, please try again in a second.");
+      const printWin = window.open('', '_blank');
+      if (!printWin) {
+        alert("Please allow pop-ups in your browser to save as A4 PDF.");
+        return;
       }
+
+      printWin.document.open();
+      printWin.document.title = `${rawName} - Resume (A4)`;
+
+      const metaViewport = printWin.document.createElement('meta');
+      metaViewport.name = 'viewport';
+      metaViewport.content = 'width=device-width, initial-scale=1.0';
+      printWin.document.head.appendChild(metaViewport);
+
+      const styleEl = printWin.document.createElement('style');
+      styleEl.textContent = resumeStyles;
+      printWin.document.head.appendChild(styleEl);
+
+      printWin.document.body.innerHTML = resumeHtml;
+      printWin.document.close();
+      printWin.focus();
+      setTimeout(() => { printWin.print(); }, 300);
     }
     // Prescription Maker Logic Added
     function openPrescriptionMakerModal() { showModal('prescriptionMakerModal'); }
