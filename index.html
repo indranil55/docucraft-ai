@@ -2455,189 +2455,258 @@ function filterToolsBySearch() {
   });
 }
 
-// --- Complete Voice Command Execution Logic (All Tools Supported) ---
+// --- Multi-Language Text-to-Speech Response ---
+function speakResponse(text, lang = 'en-US') {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang;
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    window.speechSynthesis.speak(utterance);
+  }
+}
+
+// --- Universal Voice Command Execution (Supports ALL Tools & Languages) ---
 function executeVoiceCommand(transcript) {
   if (!transcript) return;
   const query = transcript.toLowerCase().trim();
 
+  const isBengali = /[\u0980-\u09FF]/.test(query);
+  const isHindi = /[\u0900-\u097F]/.test(query);
+  const respLang = isBengali ? 'bn-IN' : (isHindi ? 'hi-IN' : 'en-US');
+
+  const openAndSpeak = (enMsg, bnMsg, hiMsg, actionFn) => {
+    const msg = isBengali ? bnMsg : (isHindi ? hiMsg : enMsg);
+    speakResponse(msg, respLang);
+    if (typeof actionFn === 'function') actionFn();
+  };
+
   // 1. PDF Conversion & Organization Tools
-  if (query.includes("jpg to pdf")) {
-    if (typeof launchTool === "function") launchTool("jpgpdf");
-  } else if (query.includes("png to pdf")) {
-    if (typeof launchTool === "function") launchTool("pngpdf");
-  } else if (query.includes("text to pdf")) {
-    if (typeof launchTool === "function") launchTool("textpdf");
-  } else if (query.includes("pdf to jpg")) {
-    if (typeof launchTool === "function") launchTool("pdfjpg");
-  } else if (query.includes("pdf to png")) {
-    if (typeof launchTool === "function") launchTool("pdfpng");
-  } else if (query.includes("pdf to text")) {
-    if (typeof launchTool === "function") launchTool("pdftext");
-  } else if (query.includes("merge")) {
-    if (typeof launchTool === "function") launchTool("merge");
-  } else if (query.includes("split") || query.includes("rotate")) {
-    if (typeof launchTool === "function") launchTool("split");
-  } else if (query.includes("compress")) {
-    if (typeof launchTool === "function") launchTool("compress");
-  } else if (query.includes("organize") || query.includes("reorder")) {
-    if (typeof launchTool === "function") launchTool("organize");
-  } else if (query.includes("repair")) {
-    if (typeof launchTool === "function") launchTool("repair");
-  } else if (query.includes("edit pdf")) {
-    if (typeof launchTool === "function") launchTool("edit");
-  } else if (query.includes("protect") || query.includes("lock")) {
-    if (typeof launchTool === "function") launchTool("protect");
-  } else if (query.includes("delete page") || query.includes("remove page")) {
-    if (typeof launchTool === "function") launchTool("removePages");
-  } else if (query.includes("watermark") || query.includes("stamp")) {
-    if (typeof launchTool === "function") launchTool("watermark");
+  if (query.includes("jpg to pdf") || query.includes("জেপিজি থেকে পিডিএফ") || query.includes("ফটো থেকে পিডিএফ") || query.includes("फोटो से पीडीएफ")) {
+    openAndSpeak("Opening JPG to PDF", "জেপিজি থেকে পিডিএফ খুলছি", "फोटो से पीडीएफ खोल रहा हूँ", () => launchTool("jpgToPdf"));
+  } else if (query.includes("png to pdf") || query.includes("পিএনজি থেকে পিডিএফ")) {
+    openAndSpeak("Opening PNG to PDF", "পিএনজি থেকে পিডিএফ খুলছি", "पीएनजी से पीडीएफ खोल रहा हूँ", () => launchTool("pngToPdf"));
+  } else if (query.includes("webp to pdf")) {
+    openAndSpeak("Opening WebP to PDF", "ওয়েবপি থেকে পিডিএফ খুলছি", "वेबपी से पीडीएफ खोल रहा हूँ", () => launchTool("webpToPdf"));
+  } else if (query.includes("text to pdf") || query.includes("টেক্সট থেকে পিডিএফ")) {
+    openAndSpeak("Opening Text to PDF", "টেক্সট থেকে পিডিএফ খুলছি", "टेक्स्ट से पीडीएफ खोल रहा हूँ", () => launchTool("textToPdf"));
+  } else if (query.includes("html to pdf")) {
+    openAndSpeak("Opening HTML to PDF", "এইচটিএমএল থেকে পিডিএফ খুলছি", "एचटीएमएल से पीडीएफ खोल रहा हूँ", () => launchTool("htmlToPdf"));
+  } else if (query.includes("zip to pdf")) {
+    openAndSpeak("Opening ZIP to PDF", "জিপ থেকে পিডিএফ খুলছি", "ज़िप से पीडीएफ खोल रहा हूँ", openZipToPdfModal);
+  } else if (query.includes("pdf to jpg") || query.includes("পিডিএফ থেকে জেপিজি") || query.includes("পিডিএফ থেকে ফটো") || query.includes("पीडीएफ से फोटो")) {
+    openAndSpeak("Opening PDF to JPG", "পিডিএফ থেকে জেপিজি খুলছি", "पीडीएफ से फोटो खोल रहा हूँ", () => launchTool("pdfToJpg"));
+  } else if (query.includes("pdf to png") || query.includes("পিডিএফ থেকে পিএনজি")) {
+    openAndSpeak("Opening PDF to PNG", "পিডিএফ থেকে পিএনজি খুলছি", "पीडीएफ से पीएनजी खोल रहा हूँ", () => launchTool("pdfToPng"));
+  } else if (query.includes("pdf to text") || query.includes("পিডিএফ থেকে টেক্সট")) {
+    openAndSpeak("Opening PDF to Text", "পিডিএফ থেকে টেক্সট খুলছি", "पीडीएफ से टेक्स्ट खोल रहा हूँ", () => launchTool("pdfToText"));
+  } else if (query.includes("merge") || query.includes("মার্জ") || query.includes("জোড়া") || query.includes("একসাথে") || query.includes("मर्ज") || query.includes("जोड़ें")) {
+    openAndSpeak("Opening Merge PDF", "মার্জ পিডিএফ খুলছি", "मर्ज पीडीएफ खोल रहा हूँ", () => launchTool("merge"));
+  } else if (query.includes("split") || query.includes("rotate") || query.includes("স্প্লিট") || query.includes("আলাদা") || query.includes("ঘোরান") || query.includes("अलग")) {
+    openAndSpeak("Opening Split PDF", "স্প্লিট পিডিএফ খুলছি", "स्प्लिट पीडीएफ खोल रहा हूँ", () => launchTool("split"));
+  } else if (query.includes("compress") || query.includes("কম্প্রেস") || query.includes("সাইজ কমাও") || query.includes("छोटा करें")) {
+    openAndSpeak("Opening Compress PDF", "কম্প্রেস পিডিএফ খুলছি", "कंप्रेस पीडीएफ खोल रहा हूँ", () => launchTool("compress"));
+  } else if (query.includes("organize") || query.includes("reorder") || query.includes("সাজাও")) {
+    openAndSpeak("Opening Organize PDF", "অর্গানাইজ পিডিএফ খুলছি", "ऑर्गेनाइज पीडीएफ खोल रहा हूँ", () => launchTool("organize"));
+  } else if (query.includes("repair") || query.includes("রিপেয়ার") || query.includes("ঠিক করো")) {
+    openAndSpeak("Opening Repair PDF", "রিপেয়ার পিডিএফ খুলছি", "रिपेयर पीडीएफ खोल रहा हूँ", () => launchTool("repairPdf"));
+  } else if (query.includes("edit pdf") || query.includes("এডিট পিডিএফ")) {
+    openAndSpeak("Opening Edit PDF", "এডিট পিডিএফ খুলছি", "एडिट पीडीएफ खोल रहा हूँ", () => launchTool("editPdf"));
+  } else if (query.includes("protect") || query.includes("lock") || query.includes("লক")) {
+    openAndSpeak("Opening Protect PDF", "প্রোটেক্ট পিডিএফ খুলছি", "प्रोटेक्ट पीडीएफ खोल रहा हूँ", () => launchTool("protectPdf"));
+  } else if (query.includes("unlock") || query.includes("আনলক")) {
+    openAndSpeak("Opening Unlock PDF", "আনলক পিডিএফ খুলছি", "अनलॉक पीडीएफ खोल रहा हूँ", () => launchTool("unlock"));
+  } else if (query.includes("page number") || query.includes("পেজ নাম্বার")) {
+    openAndSpeak("Opening Add Page Numbers", "পেজ নাম্বার টুল খুলছি", "पेज नंबर टूल खोल रहा हूँ", () => launchTool("addPageNumbers"));
+  } else if (query.includes("delete page") || query.includes("remove page") || query.includes("পেজ ডিলিট") || query.includes("পাতা মুছুন")) {
+    openAndSpeak("Opening Delete PDF Pages", "পেজ ডিলিট টুল খুলছি", "पेज डिलीट टूल खोल रहा हूँ", () => launchTool("removePages"));
+  } else if (query.includes("watermark") || query.includes("stamp") || query.includes("ওয়াটারমার্ক") || query.includes("স্ট্যাম্প")) {
+    openAndSpeak("Opening Watermark Maker", "ওয়াটারমার্ক মেকার খুলছি", "वाटरमार्क मेकर खोल रहा हूँ", () => launchTool("watermark"));
+  } else if (query.includes("scanner") || query.includes("scan") || query.includes("স্ক্যানার")) {
+    openAndSpeak("Opening PDF Scanner", "পিডিএফ স্ক্যানার খুলছি", "पीडीएफ स्कैनर खोल रहा हूँ", openPdfScannerModal);
 
   // 2. Photo, Cyber & Generator Tools
-  } else if (query.includes("exam")) {
-    if (typeof launchTool === "function") launchTool("examResizer");
-  } else if (query.includes("resize") || query.includes("kb") || query.includes("mb")) {
-    if (typeof launchTool === "function") launchTool("kbResizer");
-  } else if (query.includes("passport")) {
-    if (typeof launchTool === "function") launchTool("passportGrid");
-  } else if (query.includes("signature") || query.includes("sign")) {
-    if (typeof launchTool === "function") launchTool("sigPad");
-  } else if (query.includes("qr") || query.includes("upi")) {
-    if (typeof launchTool === "function") launchTool("qrGen");
-  } else if (query.includes("resume") || query.includes("cv")) {
-    openResumeMakerModal();
-  } else if (query.includes("prescription") || query.includes("doctor")) {
-    openPrescriptionMakerModal();
-  } else if (query.includes("notepad") || query.includes("note")) {
-    openNotepadModal();
-  } else if (query.includes("contact") || query.includes("support")) {
-    openContactModal();
-  } else if (query.includes("typing")) {
-    openTypingModal();
-  } else if (query.includes("barcode")) {
-    openBarcodeModal();
-  } else if (query.includes("color") || query.includes("hex")) {
-    openColorPickerModal();
+  } else if (query.includes("exam") || query.includes("পরীক্ষা") || query.includes("परीक्षा")) {
+    openAndSpeak("Opening Exam Resizer", "এক্সাম ফটো রিসাইজার খুলছি", "एग्जाम फोटो रिसाइजर खोल रहा हूँ", () => launchTool("examResizer"));
+  } else if (query.includes("resize") || query.includes("kb") || query.includes("mb") || query.includes("photo") || query.includes("রিসাইজ") || query.includes("ফটো") || query.includes("ছবি") || query.includes("फोटो")) {
+    openAndSpeak("Opening Photo KB Resizer", "ফটো কেবি রিসাইজার খুলছি", "फोटो रिसाइजर खोल रहा हूँ", () => launchTool("kbResizer"));
+  } else if (query.includes("passport") || query.includes("পাসপোর্ট") || query.includes("पासपोर्ट")) {
+    openAndSpeak("Opening Passport Photo Studio", "পাসপোর্ট ফটো স্টুডিও খুলছি", "पासपोर्ट फोटो स्टूडियो खोल रहा हूँ", () => launchTool("passportGrid"));
+  } else if (query.includes("signature") || query.includes("sign") || query.includes("সিগনেচার") || query.includes("স্বাক্ষর") || query.includes("সই") || query.includes("हस्ताक्षर")) {
+    openAndSpeak("Opening Signature Pad", "সিগনেচার প্যাড খুলছি", "सिग्नेचर पैड खोल रहा हूँ", () => launchTool("sigPad"));
+  } else if (query.includes("qr") || query.includes("upi") || query.includes("কিউআর") || query.includes("ইউপিআই")) {
+    openAndSpeak("Opening QR Code Generator", "কিউআর কোড জেনারেটর খুলছি", "क्यूआर कोड जनरेटर खोल रहा हूँ", () => launchTool("qrGen"));
+  } else if (query.includes("resume") || query.includes("cv") || query.includes("রিজিউম") || query.includes("সিভি") || query.includes("বায়োডাটা") || query.includes("बायोडाटा")) {
+    openAndSpeak("Opening Resume Maker", "রিজিউম মেকার খুলছি", "रिज्यूमे मेकर खोल रहा हूँ", openResumeMakerModal);
+  } else if (query.includes("prescription") || query.includes("doctor") || query.includes("প্রেসক্রিপশন") || query.includes("ডাক্তার")) {
+    openAndSpeak("Opening Prescription Maker", "প্রেসক্রিপশন মেকার খুলছি", "प्रिस्क्रिप्शन मेकर खोल रहा हूँ", openPrescriptionMakerModal);
+  } else if (query.includes("notepad") || query.includes("note") || query.includes("নোটপ্যাড") || query.includes("নোট") || query.includes("नोटपैड")) {
+    openAndSpeak("Opening Notepad", "নোটপ্যাড খুলছি", "नोटपैड खोल रहा हूँ", openNotepadModal);
+  } else if (query.includes("contact") || query.includes("support") || query.includes("যোগাযোগ") || query.includes("সাপোর্ট")) {
+    openAndSpeak("Opening Contact Support", "কন্টাক্ট সাপোর্ট খুলছি", "संपर्क फॉर्म खोल रहा हूँ", openContactModal);
+  } else if (query.includes("typing") || query.includes("টাইপিং") || query.includes("टाइपिंग")) {
+    openAndSpeak("Opening Typing Speed Test", "টাইপিং স্পিড টেস্ট খুলছি", "टाइपिंग टेस्ट खोल रहा हूँ", openTypingModal);
+  } else if (query.includes("barcode") || query.includes("বারকোড") || query.includes("बारकोड")) {
+    openAndSpeak("Opening Barcode Generator", "বারকোড জেনারেটর খুলছি", "बारकोड जनरेटर खोल रहा हूँ", openBarcodeModal);
+  } else if (query.includes("color") || query.includes("hex") || query.includes("কালার") || query.includes("রং") || query.includes("रंग")) {
+    openAndSpeak("Opening Color Picker", "কালার পিকার খুলছি", "कलर पिकर खोल रहा हूँ", openColorPickerModal);
   } else if (query.includes("base64")) {
-    openBase64Modal();
-  } else if (query.includes("hashtag")) {
-    openHashtagModal();
-  } else if (query.includes("unit")) {
-    openUnitConvModal();
-  } else if (query.includes("duplicate")) {
-    openDupRemoverModal();
-  } else if (query.includes("translate") || query.includes("translator")) {
-    openDocTranslatorModal();
-  } else if (query.includes("password") || query.includes("pin")) {
-    openPasswordModal();
-  } else if (query.includes("reverse") || query.includes("flip")) {
-    openTextReverseModal();
-  } else if (query.includes("sleep")) {
-    openSleepModal();
-  } else if (query.includes("assistant") || query.includes("ai chat")) {
-    if (typeof openSmartAiChat === "function") openSmartAiChat();
+    openAndSpeak("Opening Base64 Tool", "বেস৬৪ টুল খুলছি", "बेस64 टूल खोल रहा हूँ", openBase64Modal);
+  } else if (query.includes("hashtag") || query.includes("হ্যাশট্যাগ")) {
+    openAndSpeak("Opening Hashtag Extractor", "হ্যাশট্যাগ টুল খুলছি", "हैशटैग टूल खोल रहा हूँ", openHashtagModal);
+  } else if (query.includes("unit") || query.includes("ইউনিট")) {
+    openAndSpeak("Opening Unit Converter", "ইউনিট কনভার্টার খুলছি", "यूनिट कन्वर्टर खोल रहा हूँ", openUnitConvModal);
+  } else if (query.includes("duplicate") || query.includes("ডুপ্লিকেট")) {
+    openAndSpeak("Opening Duplicate Remover", "ডুপ্লিকেট রিমুভার খুলছি", "डुप्लीकेट रिमूवर खोल रहा हूँ", openDupRemoverModal);
+  } else if (query.includes("translate") || query.includes("translator") || query.includes("ট্রান্সলেট") || query.includes("অনুবাদ") || query.includes("अनुवाद")) {
+    openAndSpeak("Opening Translator", "ট্রান্সলেটর খুলছি", "ट्रांसलेटर खोल रहा हूँ", openDocTranslatorModal);
+  } else if (query.includes("password") || query.includes("pin") || query.includes("পাসওয়ার্ড") || query.includes("पासवर्ड")) {
+    openAndSpeak("Opening Password Generator", "পাসওয়ার্ড জেনারেটর খুলছি", "पासवर्ड जनरेटर खोल रहा हूँ", openPasswordModal);
+  } else if (query.includes("reverse") || query.includes("flip") || query.includes("উল্টো")) {
+    openAndSpeak("Opening Text Reverse Tool", "টেক্সট রিভার্স টুল খুলছি", "टेक्स्ट रिवर्स टूल खोल रहा हूँ", openTextReverseModal);
+  } else if (query.includes("sleep") || query.includes("ঘুম") || query.includes("नींद")) {
+    openAndSpeak("Opening Sleep Calculator", "স্লিপ ক্যালকুলেটর খুলছি", "स्लीप कैलकुलेटर खोल रहा हूँ", openSleepModal);
+  } else if (query.includes("ocr") || query.includes("image to text")) {
+    openAndSpeak("Opening OCR Image to Text", "ওসিআর ইমেজ টু টেক্সট খুলছি", "ओसीआर टूल खोल रहा हूँ", openOcrModal);
+  } else if (query.includes("voice typing") || query.includes("speech to text") || query.includes("pitch")) {
+    openAndSpeak("Opening Voice Typing", "ভয়েস টাইপিং খুলছি", "वॉइस टाइपिंग खोल रहा हूँ", openPitchToTextModal);
+  } else if (query.includes("text to speech") || query.includes("tts")) {
+    openAndSpeak("Opening Text to Speech", "টেক্সট টু স্পিচ খুলছি", "टेक्स्ट टू स्पीच खोल रहा हूँ", openTextToSpeechModal);
+  } else if (query.includes("word count") || query.includes("word counter")) {
+    openAndSpeak("Opening Word Counter", "ওয়ার্ড কাউন্টার খুলছি", "वर्ड काउंटर खोल रहा हूँ", openWordCountModal);
+  } else if (query.includes("assistant") || query.includes("ai chat") || query.includes("সহকারী")) {
+    openAndSpeak("Opening Smart AI Assistant", "এআই অ্যাসিস্ট্যান্ট খুলছি", "एआई असिस्टेंट खोल रहा हूँ", () => { if (typeof openSmartAiChat === "function") openSmartAiChat(); });
 
   // 3. Finance, Academic & Daily Calculators
-  } else if (query.includes("scientific") || query.includes("calculator")) {
-    openScientificCalcModal();
+  } else if (query.includes("scientific") || query.includes("calculator") || query.includes("calc") || query.includes("ক্যালকুলেটর") || query.includes("হিসাব") || query.includes("कैलकुलेटर")) {
+    openAndSpeak("Opening Scientific Calculator", "সাইন্টিফিক ক্যালকুলেটর খুলছি", "साइंटिफिक कैलकुलेटर खोल रहा हूँ", openScientificCalcModal);
   } else if (query.includes("prepayment") || query.includes("interest saver")) {
-    openPrepayModal();
-  } else if (query.includes("emi") || query.includes("loan")) {
-    openEmiModal();
-  } else if (query.includes("gold") || query.includes("jewellery")) {
-    openGoldModal();
-  } else if (query.includes("calorie") || query.includes("bmr")) {
-    openCalorieModal();
-  } else if (query.includes("inflation")) {
-    openInflationModal();
-  } else if (query.includes("ppf")) {
-    openPpfModal();
-  } else if (query.includes("electricity") || query.includes("power")) {
-    openElectricityModal();
-  } else if (query.includes("fuel") || query.includes("mileage")) {
-    openFuelModal();
-  } else if (query.includes("word") || query.includes("cheque")) {
-    openNumToWordsModal();
-  } else if (query.includes("salary") || query.includes("ctc")) {
-    openSalaryModal();
-  } else if (query.includes("bill") || query.includes("tip")) {
-    openBillSplitModal();
-  } else if (query.includes("gst")) {
-    openGstModal();
-  } else if (query.includes("sip")) {
-    openSipModal();
-  } else if (query.includes("interest")) {
-    openInterestModal();
-  } else if (query.includes("fd") || query.includes("rd")) {
-    openFdModal();
-  } else if (query.includes("land") || query.includes("bigha") || query.includes("katha")) {
-    openLandModal();
+    openAndSpeak("Opening Loan Prepayment Saver", "লোন প্রিপেমেন্ট ক্যালকুলেটর খুলছি", "लोन प्रीपेमेंट कैलकुलेटर खोल रहा हूँ", openPrepayModal);
+  } else if (query.includes("emi") || query.includes("loan") || query.includes("ইএমআই") || query.includes("লোন") || query.includes("लोन")) {
+    openAndSpeak("Opening Loan EMI Calculator", "লোন ইএমআই ক্যালকুলেটর খুলছি", "लोन ईएमआई कैलकुलेटर खोल रहा हूँ", openEmiModal);
+  } else if (query.includes("gold") || query.includes("jewellery") || query.includes("সোনা") || query.includes("গয়না") || query.includes("सोना")) {
+    openAndSpeak("Opening Gold Price Calculator", "গোল্ড প্রাইস ক্যালকুলেটর খুলছি", "गोल्ड कैलकुलेटर खोल रहा हूँ", openGoldModal);
+  } else if (query.includes("calorie") || query.includes("bmr") || query.includes("ক্যালোরি")) {
+    openAndSpeak("Opening Calorie Calculator", "ক্যালোরি ক্যালকুলেটর খুলছি", "कैलोरी कैलकुलेटर खोल रहा हूँ", openCalorieModal);
+  } else if (query.includes("bmi") || query.includes("fitness")) {
+    openAndSpeak("Opening BMI Calculator", "বিএমআই ক্যালকুলেটর খুলছি", "बीएमआई कैलकुलेटर खोल रहा हूँ", openBmiModal);
+  } else if (query.includes("inflation") || query.includes("মুদ্রাস্ফীতি")) {
+    openAndSpeak("Opening Inflation Calculator", "ইনফ্লেশন ক্যালকুলেটর খুলছি", "इन्फ्लेशन कैलकुलेटर खोल रहा हूँ", openInflationModal);
+  } else if (query.includes("ppf") || query.includes("পিপিএফ")) {
+    openAndSpeak("Opening PPF Calculator", "পিপিএফ ক্যালকুলেটর খুলছি", "पीपीएफ कैलकुलेटर खोल रहा हूँ", openPpfModal);
+  } else if (query.includes("electricity") || query.includes("power") || query.includes("বিদ্যুৎ") || query.includes("কারেন্ট") || query.includes("बिजली")) {
+    openAndSpeak("Opening Electricity Bill Calculator", "বিদ্যুৎ বিল ক্যালকুলেটর খুলছি", "बिजली बिल कैलकुलेटर खोल रहा हूँ", openElectricityModal);
+  } else if (query.includes("fuel") || query.includes("mileage") || query.includes("পেট্রোল") || query.includes("তেল") || query.includes("पेट्रोल")) {
+    openAndSpeak("Opening Fuel Cost Calculator", "ফুয়েল ক্যালকুলেটর খুলছি", "फ्यूल कैलकुलेटर खोल रहा हूँ", openFuelModal);
+  } else if (query.includes("word") || query.includes("cheque") || query.includes("চেক") || query.includes("বানান")) {
+    openAndSpeak("Opening Number to Words", "নাম্বার টু ওয়ার্ডস খুলছি", "नंबर टू वर्ड्स खोल रहा हूँ", openNumToWordsModal);
+  } else if (query.includes("salary") || query.includes("ctc") || query.includes("বেতন") || query.includes("স্যালারি") || query.includes("सैलरी")) {
+    openAndSpeak("Opening Salary Calculator", "স্যালারি ক্যালকুলেটর খুলছি", "सैलरी कैलकुलेटर खोल रहा हूँ", openSalaryModal);
+  } else if (query.includes("bill") || query.includes("tip") || query.includes("বিল")) {
+    openAndSpeak("Opening Bill Splitter", "বিল স্প্লিটার খুলছি", "बिल स्प्लिटर खोल रहा हूँ", openBillSplitModal);
+  } else if (query.includes("gst") || query.includes("জিএসটি")) {
+    openAndSpeak("Opening GST Calculator", "জিএসটি ক্যালকুলেটর খুলছি", "जीएसटी कैलकुलेटर खोल रहा हूँ", openGstModal);
+  } else if (query.includes("sip") || query.includes("এসআইপি")) {
+    openAndSpeak("Opening SIP Calculator", "এসআইপি ক্যালকুলেটর খুলছি", "एसआईपी कैलकुलेटर खोल रहा हूँ", openSipModal);
+  } else if (query.includes("interest") || query.includes("সুদ") || query.includes("ब्याज")) {
+    openAndSpeak("Opening Interest Calculator", "ইন্টারেস্ট ক্যালকুলেটর খুলছি", "ब्याज कैलकुलेटर खोल रहा हूँ", openInterestModal);
+  } else if (query.includes("fd") || query.includes("rd") || query.includes("ফিক্সড")) {
+    openAndSpeak("Opening FD and RD Calculator", "এফডি ও আরডি ক্যালকুলেটর খুলছি", "एफडी कैलकुलेटर खोल रहा हूँ", openFdModal);
+  } else if (query.includes("land") || query.includes("bigha") || query.includes("katha") || query.includes("জমি") || query.includes("বিঘা") || query.includes("কাঠা") || query.includes("जमीन")) {
+    openAndSpeak("Opening Land Area Converter", "জমি মাপার কনভার্টার খুলছি", "जमीन कन्वर्टर खोल रहा हूँ", openLandModal);
   } else if (query.includes("life") || query.includes("hours")) {
-    openAgeDetailedModal();
-  } else if (query.includes("eligibility")) {
-    openEligibilityModal();
-  } else if (query.includes("age") || query.includes("dob")) {
-    openAgeModal();
-  } else if (query.includes("marks") || query.includes("cgpa") || query.includes("percentage")) {
-    openMarksModal();
-  } else if (query.includes("grade") || query.includes("average")) {
-    openGradeModal();
-  } else if (query.includes("water")) {
-    openWaterModal();
-  } else if (query.includes("discount") || query.includes("sale")) {
-    openDiscountModal();
-  } else if (query.includes("date") || query.includes("days")) {
-    openDateDiffModal();
+    openAndSpeak("Opening Life Stats Calculator", "লাইফ স্ট্যাটস ক্যালকুলেটর খুলছি", "लाइफ स्टैट्स कैलकुलेटर खोल रहा हूँ", openAgeDetailedModal);
+  } else if (query.includes("eligibility") || query.includes("যোগ্যতা")) {
+    openAndSpeak("Opening Exam Age Eligibility", "বয়স যোগ্যতা চেকার খুলছি", "आयु पात्रता चेकर खोल रहा हूँ", openEligibilityModal);
+  } else if (query.includes("age") || query.includes("dob") || query.includes("বয়স") || query.includes("জন্মতারিখ") || query.includes("उम्र")) {
+    openAndSpeak("Opening Age Calculator", "বয়স ক্যালকুলেটর খুলছি", "आयु कैलकुलेटर खोल रहा हूँ", openAgeModal);
+  } else if (query.includes("marks") || query.includes("cgpa") || query.includes("percentage") || query.includes("নম্বর") || query.includes("পার্সেন্টেজ") || query.includes("प्रतिशत")) {
+    openAndSpeak("Opening Marks and Percentage Calculator", "মার্কস ক্যালকুলেটর খুলছি", "मार्क्स कैलकुलेटर खोल रहा हूँ", openMarksModal);
+  } else if (query.includes("grade") || query.includes("average") || query.includes("গ্রেড")) {
+    openAndSpeak("Opening Grade Calculator", "গ্রেড ক্যালকুলেটর খুলছি", "ग्रेड कैलकुलेटर खोल रहा हूँ", openGradeModal);
+  } else if (query.includes("water") || query.includes("জল") || query.includes("पानी")) {
+    openAndSpeak("Opening Water Intake Calculator", "জল পানের ক্যালকুলেটর খুলছি", "वाटर कैलकुलेटर खोल रहा हूँ", openWaterModal);
+  } else if (query.includes("discount") || query.includes("sale") || query.includes("ডিসকাউন্ট") || query.includes("ছাড়") || query.includes("छूट")) {
+    openAndSpeak("Opening Discount Calculator", "ডিসকাউন্ট ক্যালকুলেটর খুলছি", "डिस्काउंट कैलकुलेटर खोल रहा हूँ", openDiscountModal);
+  } else if (query.includes("percent")) {
+    openAndSpeak("Opening Percentage Calculator", "পার্সেন্টেজ ক্যালকুলেটর খুলছি", "प्रतिशत कैलकुलेटर खोल रहा हूँ", openPercentModal);
+  } else if (query.includes("date") || query.includes("days") || query.includes("তারিখ") || query.includes("দিন") || query.includes("तारीख")) {
+    openAndSpeak("Opening Date Difference Calculator", "তারিখ ক্যালকুলেটর খুলছি", "तारीख कैलकुलेटर खोल रहा हूँ", openDateDiffModal);
   } else {
-    // Fallback: Type voice input into the search bar and filter automatically
-    const searchInput = document.getElementById("toolSearchInput");
-    if (searchInput) {
-      searchInput.value = transcript;
-      filterToolsBySearch();
+    // 4. Smart Auto-Card Matcher
+    const cards = Array.from(document.querySelectorAll('.tool-card'));
+    const matchedCard = cards.find(card => {
+      const titleEl = card.querySelector('h3');
+      const cardTitle = (titleEl ? titleEl.innerText : card.innerText).toLowerCase();
+      return cardTitle.includes(query);
+    });
+
+    if (matchedCard) {
+      const titleName = matchedCard.querySelector('h3')?.innerText.replace(/NEW/gi, '').trim() || transcript;
+      openAndSpeak("Opening " + titleName, titleName + " খুলছি", titleName + " खोल रहा हूँ", () => matchedCard.click());
+    } else {
+      const searchInput = document.getElementById("toolSearchInput");
+      if (searchInput) {
+        searchInput.value = transcript;
+        if (typeof filterToolsBySearch === "function") filterToolsBySearch();
+      }
+      openAndSpeak("Searching for " + transcript, transcript + " খোঁজা হচ্ছে", transcript + " खोज रहा हूँ", null);
     }
   }
 }
 
-// --- Voice Recognition Setup ---
+// --- Multi-Language Voice Recognition Setup ---
 function startVoice() {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  
+  const topStatus = document.getElementById("voice-status");
+  const bottomStatus = document.getElementById("bottom-voice-status");
+
+  const setVoiceStatus = (msg) => {
+    if (topStatus) topStatus.innerText = msg;
+    if (bottomStatus) bottomStatus.innerText = msg || "Click to speak in English, বাংলা, हिन्दी...";
+  };
+
   if (!SpeechRecognition) {
     alert("Speech recognition is not supported in this browser. Please use Chrome or Edge.");
     return;
   }
 
   const recognition = new SpeechRecognition();
-  recognition.lang = 'en-US';
+  recognition.lang = navigator.language || 'en-IN';
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
 
-  const statusEl = document.getElementById("voice-status");
-
   recognition.onstart = function() {
-    if (statusEl) statusEl.innerText = "Listening...";
+    setVoiceStatus("Listening... (Speak in any language)");
   };
 
   recognition.onerror = function() {
-    if (statusEl) {
-      statusEl.innerText = "Could not hear, try again";
-      setTimeout(() => { statusEl.innerText = ""; }, 3000);
-    }
+    setVoiceStatus("Could not hear, try again");
+    setTimeout(() => { setVoiceStatus(""); }, 3000);
   };
 
   recognition.onend = function() {
-    setTimeout(() => {
-      if (statusEl) statusEl.innerText = "";
-    }, 2500);
+    setTimeout(() => { setVoiceStatus(""); }, 2500);
   };
 
   recognition.onresult = function(event) {
     const transcript = event.results[0][0].transcript;
-    if (statusEl) statusEl.innerText = `"${transcript}"`;
+    setVoiceStatus(`"${transcript}"`);
     executeVoiceCommand(transcript);
   };
 
   recognition.start();
 }
+    function filterToolsBySearch() {
+  const q = (document.getElementById('toolSearchInput')?.value || '').toLowerCase();
+  const cards = document.querySelectorAll('.tool-card');
+  cards.forEach(card => {
+    const text = card.innerText.toLowerCase();
+    card.style.display = text.includes(q) ? 'flex' : 'none';
+  });
+}
+
     /* =========================================================
        NEW: Daily Return Streak & Retention Counter Logic
        ========================================================= */
@@ -3253,20 +3322,45 @@ function calculateSciResult() {
       triggerDownload(URL.createObjectURL(blob), 'DocuCraft_Notepad_Document.txt');
     }
 
-    // Resume Maker Logic Added
+    // Resume Maker A4 PDF & Word Download Logic
     function openResumeMakerModal() { showModal('resumeMakerModal'); }
     function closeResumeMakerModal() { hideModal('resumeMakerModal'); }
-    function generateResumeDownload() {
-      const name = document.getElementById('resumeName').value || 'My Resume';
-      const email = document.getElementById('resumeEmail').value || '';
-      const phone = document.getElementById('resumePhone').value || '';
-      const summary = document.getElementById('resumeSummary').value || '';
-      const skills = document.getElementById('resumeSkills').value || '';
+    function generateResumeA4(type) {
+      const name = document.getElementById('resumeName').value.trim() || 'My Resume';
+      const email = document.getElementById('resumeEmail').value.trim() || '';
+      const phone = document.getElementById('resumePhone').value.trim() || '';
+      const address = document.getElementById('resumeAddress').value.trim() || '';
+      const summary = document.getElementById('resumeSummary').value.trim() || '';
+      const skills = document.getElementById('resumeSkills').value.trim() || '';
 
-      const content = `===============================\nRESUME: ${name}\n===============================\nEmail: ${email}\nPhone: ${phone}\n\nSUMMARY & EXPERIENCE:\n${summary}\n\nEDUCATION & SKILLS:\n${skills}\n===============================\nGenerated via DocuCraft AI Resume Maker`;
-      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-      triggerDownload(URL.createObjectURL(blob), `${name.replace(/\s+/g, '_')}_Resume.txt`);
-      alert("Resume successfully generated and downloaded!");
+      const resumeHtml = `
+        <div style="font-family: Arial, sans-serif; color: #111827; padding: 30px; line-height: 1.6; max-width: 750px; margin: auto;">
+          <h1 style="margin: 0 0 6px 0; color: #1d4ed8; font-size: 26px; border-bottom: 2px solid #1d4ed8; padding-bottom: 8px;">${name}</h1>
+          <p style="margin: 0 0 18px 0; font-size: 13px; color: #374151;">
+            ${email ? 'Email: ' + email + ' &nbsp;|&nbsp; ' : ''}
+            ${phone ? 'Phone: ' + phone + ' &nbsp;|&nbsp; ' : ''}
+            ${address ? 'Location: ' + address : ''}
+          </p>
+          <h3 style="color: #0f172a; font-size: 16px; margin: 16px 0 6px 0; text-transform: uppercase;">Professional Summary & Experience</h3>
+          <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${summary}</p>
+          <h3 style="color: #0f172a; font-size: 16px; margin: 16px 0 6px 0; text-transform: uppercase;">Education & Skills</h3>
+          <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${skills}</p>
+        </div>
+      `;
+
+      if (type === 'word') {
+        const docContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>${name} Resume</title></head><body>${resumeHtml}</body></html>`;
+        const blob = new Blob(['\ufeff', docContent], { type: 'application/msword' });
+        triggerDownload(URL.createObjectURL(blob), `${name.replace(/\s+/g, '_')}_Resume.doc`);
+      } else {
+        const printWin = window.open('', '_blank', 'width=800,height=900');
+        if (!printWin) {
+          alert("Please allow pop-ups in your browser to save as A4 PDF.");
+          return;
+        }
+        printWin.document.write(`<!DOCTYPE html><html><head><title>${name} - Resume (A4)</title><style>@page { size: A4; margin: 15mm; } body { margin: 0; }</style></head><body>${resumeHtml}<script>window.onload = function(){ window.print(); };<\/script></body></html>`);
+        printWin.document.close();
+      }
     }
 
     // Prescription Maker Logic Added
@@ -3977,14 +4071,15 @@ function calculateSciResult() {
     function showTermsModal() { showModal('infoModal'); document.getElementById('infoModalTitle').textContent = 'Terms & Conditions'; document.getElementById('infoModalContent').textContent = 'Provided as is for informational purposes.'; }
     function showDisclaimerModal() { showModal('infoModal'); document.getElementById('infoModalTitle').textContent = 'Disclaimer'; document.getElementById('infoModalContent').textContent = 'Calculators provide estimates for general guidance only.'; }
   </script>
-<!-- Voice Assistant Button -->
-<div style="display: inline-flex; align-items: center; gap: 8px; margin: 10px 0;">
-  <button type="button" onclick="startVoice()" style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 20px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-    🎙️ <span>Voice Command</span>
+<!-- Multi-Language Universal Voice Assistant Button -->
+<div style="display: flex; justify-content: center; align-items: center; gap: 10px; margin: 16px auto; flex-wrap: wrap;">
+  <button type="button" onclick="startVoice()" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff; border: none; padding: 10px 20px; border-radius: 9999px; font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);">
+    <i class="fa-solid fa-microphone"></i>
+    <span>Voice Command (All Tools & Languages)</span>
   </button>
-  <span id="voice-status" style="font-size: 13px; color: #4b5563;">Click to speak...</span>
+  <span id="bottom-voice-status" style="font-size: 13px; color: #94a3b8; font-weight: 600;">Click to speak in English, বাংলা, हिन्दी...</span>
 </div>
-<script>
+ <script>  
 // Text to Speech Function
 function speakResponse(text) {
   if ('speechSynthesis' in window) {
