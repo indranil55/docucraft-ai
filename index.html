@@ -306,8 +306,7 @@
     .quick-pin-pill:hover { background: #e2e8f0; }
 
     body.modal-open { overflow: hidden !important; touch-action: none; }
-
-    .calc-modal {
+.calc-modal {
       display: none; position: fixed !important; inset: 0 !important; background: rgba(15, 23, 42, 0.85) !important;
       backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 99999 !important;
       justify-content: center; align-items: center; padding: 16px; overflow-y: auto !important;
@@ -362,27 +361,29 @@
     .translator-copy-btn { width: 100%; margin-top: 10px; padding: 11px; border: 0; border-radius: 10px; background: #0f172a; color: white; font-size: 15px; font-weight: 700; cursor: pointer; }
     .translator-copy-btn:hover { background: #1e293b; }
 
+    /* Updated Scientific Calculator CSS */
     .calc-app-box { background-color: #1e1e1e; color: #ffffff; padding: 15px; border-radius: 12px; margin-top: 10px; }
     .calc-mode-tabs { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch !important; scrollbar-width: none !important; background-color: #2c2c2c; border-radius: 8px; margin-bottom: 12px; padding: 5px; gap: 6px; max-width: 100%; }
     .calc-mode-tabs::-webkit-scrollbar { display: none !important; }
     .calc-tab-btn { background: none; border: none; color: #9aa0a6; padding: 7px 14px; font-size: 0.85rem; border-radius: 6px; cursor: pointer; transition: 0.2s; flex-shrink: 0 !important; white-space: nowrap !important; }
     .calc-tab-btn.active { background-color: #3c4043; color: #ffffff; font-weight: 600; }
-    .calc-screen-display { background-color: #2c2c2c; padding: 12px; border-radius: 8px; margin-bottom: 12px; text-align: right; min-height: 70px; display: flex; flex-direction: column; justify-content: space-between; }
-    #scientificHistory { font-size: 0.85rem; color: #9aa0a6; overflow-x: auto; }
-    #scientificOutput { font-size: 1.6rem; color: #ffffff; font-weight: 500; overflow-x: auto; }
-    .calc-buttons-grid-box { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .calc-buttons-grid-box button { background-color: #333333; color: #ffffff; border: none; padding: 10px; font-size: 0.95rem; border-radius: 6px; cursor: pointer; transition: background-color 0.2s, transform 0.1s; }
-    .calc-buttons-grid-box button:active { transform: scale(0.95); }
-    .calc-buttons-grid-box button:hover { background-color: #444444; }
-    .btn-sci-op { background-color: #393b40; color: #8ab4f8; }
-    .btn-sci-var { background-color: #2e384d; color: #93c5fd; font-weight: 700; }
-    .btn-sci-ac { background-color: #422727; color: #f28b82; }
-    .btn-sci-eq { background-color: #8ab4f8; color: #121212; font-weight: bold; }
-    .calc-panel-sec { display: none; }
-    .calc-panel-sec.active { display: grid; }
+    .calc-screen-display { background-color: #2c2c2c; padding: 12px; border-radius: 8px; margin-bottom: 12px; text-align: right; min-height: 75px; display: flex; flex-direction: column; justify-content: space-between; }
+    #scientificHistory { font-size: 0.85rem; color: #9aa0a6; overflow-x: auto; min-height: 18px; }
+    #scientificOutput { font-size: 1.55rem; color: #ffffff; font-weight: 600; overflow-x: auto; word-break: break-all; }
+
+    .calc-panel-sec { display: none !important; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .calc-panel-sec.active { display: grid !important; }
+
+    .calc-panel-sec button { background-color: #333333; color: #ffffff; border: none; padding: 11px 8px; font-size: 0.95rem; border-radius: 6px; cursor: pointer; transition: background-color 0.2s, transform 0.1s; }
+    .calc-panel-sec button:active { transform: scale(0.95); }
+    .calc-panel-sec button:hover { background-color: #444444; }
+    .btn-sci-op { background-color: #393b40 !important; color: #8ab4f8 !important; font-weight: 600; }
+    .btn-sci-var { background-color: #2e384d !important; color: #93c5fd !important; font-weight: 700; }
+    .btn-sci-ac { background-color: #422727 !important; color: #f28b82 !important; font-weight: 600; }
+    .btn-sci-eq { background-color: #8ab4f8 !important; color: #121212 !important; font-weight: 700; }
 
     .pen-color-dot { width: 24px; height: 24px; border-radius: 50%; display: inline-block; cursor: pointer; border: 2px solid #ffffff; box-shadow: 0 0 0 1px #cbd5e1; margin-right: 8px; vertical-align: middle; transition: transform 0.1s, box-shadow 0.2s; }
-  </style>
+    </style>
   
 </head>
 <body id="pageBody">
@@ -1077,159 +1078,160 @@
 
   <!-- Scientific Calculator Modal with Algebra / Alphabet Tab Added -->
   <div class="calc-modal" id="scientificCalcModal" onclick="if(event.target === this) closeScientificCalcModal()">
-    <div class="calc-box" style="max-width: 440px;">
-      <button class="calc-close" onclick="closeScientificCalcModal()">&times;</button>
-      <h3><i class="fa-solid fa-calculator" style="color: #0284c7;"></i> DocuCraft AI Scientific Calculator</h3>
-      
-      <div class="calc-app-box">
-        <!-- Horizontal Scrollable Tabs on Mobile & Apple devices -->
-        <div class="calc-mode-tabs">
-          <button class="calc-tab-btn active" onclick="switchSciTab('sciBasic', event)">Basic</button>
-          <button class="calc-tab-btn" onclick="switchSciTab('sciTrig', event)">Trigonometry</button>
-          <button class="calc-tab-btn" onclick="switchSciTab('sciCalc', event)">Calculus</button>
-          <button class="calc-tab-btn" onclick="switchSciTab('sciAlgebra', event)">Algebra</button>
-        </div>
+  <div class="calc-box" style="max-width: 440px;">
+    <button class="calc-close" onclick="closeScientificCalcModal()">&times;</button>
+    <h3><i class="fa-solid fa-calculator" style="color: #0284c7;"></i> DocuCraft AI Scientific Calculator</h3>
+    
+    <div class="calc-app-box">
+      <div class="calc-mode-tabs">
+        <button type="button" class="calc-tab-btn active" onclick="switchSciTab('sciBasic', this)">Basic</button>
+        <button type="button" class="calc-tab-btn" onclick="switchSciTab('sciTrig', this)">Trigonometry</button>
+        <button type="button" class="calc-tab-btn" onclick="switchSciTab('sciCalc', this)">Calculus</button>
+        <button type="button" class="calc-tab-btn" onclick="switchSciTab('sciAlgebra', this)">Algebra</button>
+      </div>
 
-        <div class="calc-screen-display">
+      <div class="calc-screen-display">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span id="angleModeBadge" onclick="toggleAngleMode()" style="font-size:11px; background:#3c4043; color:#8ab4f8; padding:2px 8px; border-radius:4px; cursor:pointer; font-weight:700;">DEG</span>
           <div id="scientificHistory"></div>
-          <div id="scientificOutput">0</div>
         </div>
+        <div id="scientificOutput">0</div>
+      </div>
 
-        <!-- Basic Panel -->
-        <div id="sciBasic" class="calc-buttons-grid-box calc-panel-sec active">
-          <button class="btn-sci-ac" onclick="clearSciScreen()">AC</button>
-          <button class="btn-sci-op" onclick="appendSciValue('(')">(</button>
-          <button class="btn-sci-op" onclick="appendSciValue(')')">)</button>
-          <button class="btn-sci-op" onclick="appendSciValue('/')">÷</button>
+      <!-- Basic Panel -->
+      <div id="sciBasic" class="calc-panel-sec active">
+        <button type="button" class="btn-sci-ac" onclick="clearSciScreen()">AC</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('(')">(</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue(')')">)</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('÷')">÷</button>
 
-          <button onclick="appendSciValue('7')">7</button>
-          <button onclick="appendSciValue('8')">8</button>
-          <button onclick="appendSciValue('9')">9</button>
-          <button class="btn-sci-op" onclick="appendSciValue('*')">×</button>
+        <button type="button" onclick="appendSciValue('7')">7</button>
+        <button type="button" onclick="appendSciValue('8')">8</button>
+        <button type="button" onclick="appendSciValue('9')">9</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('×')">×</button>
 
-          <button onclick="appendSciValue('4')">4</button>
-          <button onclick="appendSciValue('5')">5</button>
-          <button onclick="appendSciValue('6')">6</button>
-          <button class="btn-sci-op" onclick="appendSciValue('-')">-</button>
+        <button type="button" onclick="appendSciValue('4')">4</button>
+        <button type="button" onclick="appendSciValue('5')">5</button>
+        <button type="button" onclick="appendSciValue('6')">6</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('-')">-</button>
 
-          <button onclick="appendSciValue('1')">1</button>
-          <button onclick="appendSciValue('2')">2</button>
-          <button onclick="appendSciValue('3')">3</button>
-          <button class="btn-sci-op" onclick="appendSciValue('+')">+</button>
+        <button type="button" onclick="appendSciValue('1')">1</button>
+        <button type="button" onclick="appendSciValue('2')">2</button>
+        <button type="button" onclick="appendSciValue('3')">3</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('+')">+</button>
 
-          <button onclick="appendSciValue('0')">0</button>
-          <button onclick="appendSciValue('.')">.</button>
-          <button class="btn-sci-ac" onclick="sciBackspace()">⌫</button>
-          <button class="btn-sci-eq" onclick="calculateSciResult()">=</button>
-        </div>
+        <button type="button" onclick="appendSciValue('0')">0</button>
+        <button type="button" onclick="appendSciValue('.')">.</button>
+        <button type="button" class="btn-sci-ac" onclick="sciBackspace()">⌫</button>
+        <button type="button" class="btn-sci-eq" onclick="calculateSciResult()">=</button>
+      </div>
 
-        <!-- Trigonometry Panel -->
-        <div id="sciTrig" class="calc-buttons-grid-box calc-panel-sec">
-          <button class="btn-sci-op" onclick="appendSciFunc('Math.sin(')">sin</button>
-          <button class="btn-sci-op" onclick="appendSciFunc('Math.cos(')">cos</button>
-          <button class="btn-sci-op" onclick="appendSciFunc('Math.tan(')">tan</button>
-          <button class="btn-sci-ac" onclick="clearSciScreen()">AC</button>
+      <!-- Trigonometry Panel -->
+      <div id="sciTrig" class="calc-panel-sec">
+        <button type="button" class="btn-sci-op" onclick="appendSciFunc('sin(')">sin</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciFunc('cos(')">cos</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciFunc('tan(')">tan</button>
+        <button type="button" class="btn-sci-ac" onclick="clearSciScreen()">AC</button>
 
-          <button class="btn-sci-op" onclick="appendSciFunc('Math.asin(')">arcsin</button>
-          <button class="btn-sci-op" onclick="appendSciFunc('Math.acos(')">arccos</button>
-          <button class="btn-sci-op" onclick="appendSciFunc('Math.atan(')">arctan</button>
-          <button class="btn-sci-op" onclick="appendSciValue('Math.PI')">π</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciFunc('asin(')">sin⁻¹</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciFunc('acos(')">cos⁻¹</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciFunc('atan(')">tan⁻¹</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('π')">π</button>
 
-          <button onclick="appendSciValue('7')">7</button>
-          <button onclick="appendSciValue('8')">8</button>
-          <button onclick="appendSciValue('9')">9</button>
-          <button class="btn-sci-op" onclick="appendSciValue('/')">÷</button>
+        <button type="button" onclick="appendSciValue('7')">7</button>
+        <button type="button" onclick="appendSciValue('8')">8</button>
+        <button type="button" onclick="appendSciValue('9')">9</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('÷')">÷</button>
 
-          <button onclick="appendSciValue('4')">4</button>
-          <button onclick="appendSciValue('5')">5</button>
-          <button onclick="appendSciValue('6')">6</button>
-          <button class="btn-sci-op" onclick="appendSciValue('*')">×</button>
+        <button type="button" onclick="appendSciValue('4')">4</button>
+        <button type="button" onclick="appendSciValue('5')">5</button>
+        <button type="button" onclick="appendSciValue('6')">6</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('×')">×</button>
 
-          <button onclick="appendSciValue('1')">1</button>
-          <button onclick="appendSciValue('2')">2</button>
-          <button onclick="appendSciValue('3')">3</button>
-          <button class="btn-sci-op" onclick="appendSciValue('-')">-</button>
+        <button type="button" onclick="appendSciValue('1')">1</button>
+        <button type="button" onclick="appendSciValue('2')">2</button>
+        <button type="button" onclick="appendSciValue('3')">3</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('-')">-</button>
 
-          <button onclick="appendSciValue('0')">0</button>
-          <button onclick="appendSciValue('.')">.</button>
-          <button class="btn-sci-ac" onclick="sciBackspace()">⌫</button>
-          <button class="btn-sci-eq" onclick="calculateSciResult()">=</button>
-        </div>
+        <button type="button" onclick="appendSciValue('0')">0</button>
+        <button type="button" onclick="appendSciValue(')')">)</button>
+        <button type="button" class="btn-sci-ac" onclick="sciBackspace()">⌫</button>
+        <button type="button" class="btn-sci-eq" onclick="calculateSciResult()">=</button>
+      </div>
 
-        <!-- Calculus Panel -->
-        <div id="sciCalc" class="calc-buttons-grid-box calc-panel-sec">
-          <button class="btn-sci-op" onclick="appendSciFunc('Math.log(')">ln</button>
-          <button class="btn-sci-op" onclick="appendSciFunc('Math.log10(')">log</button>
-          <button class="btn-sci-op" onclick="appendSciValue('Math.E')">e</button>
-          <button class="btn-sci-ac" onclick="clearSciScreen()">AC</button>
+      <!-- Calculus Panel -->
+      <div id="sciCalc" class="calc-panel-sec">
+        <button type="button" class="btn-sci-op" onclick="appendSciFunc('ln(')">ln</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciFunc('log(')">log</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('e')">e</button>
+        <button type="button" class="btn-sci-ac" onclick="clearSciScreen()">AC</button>
 
-          <button class="btn-sci-op" onclick="appendSciFunc('Math.sqrt(')">√</button>
-          <button class="btn-sci-op" onclick="appendSciValue('**2')">x²</button>
-          <button class="btn-sci-op" onclick="appendSciValue('**')">x^y</button>
-          <button class="btn-sci-op" onclick="appendSciValue('%')">%</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciFunc('√(')">√</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('^2')">x²</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('^')">x^y</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('!')">n!</button>
 
-          <button onclick="appendSciValue('7')">7</button>
-          <button onclick="appendSciValue('8')">8</button>
-          <button onclick="appendSciValue('9')">9</button>
-          <button class="btn-sci-op" onclick="appendSciValue('/')">÷</button>
+        <button type="button" onclick="appendSciValue('7')">7</button>
+        <button type="button" onclick="appendSciValue('8')">8</button>
+        <button type="button" onclick="appendSciValue('9')">9</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('÷')">÷</button>
 
-          <button onclick="appendSciValue('4')">4</button>
-          <button onclick="appendSciValue('5')">5</button>
-          <button onclick="appendSciValue('6')">6</button>
-          <button class="btn-sci-op" onclick="appendSciValue('*')">×</button>
+        <button type="button" onclick="appendSciValue('4')">4</button>
+        <button type="button" onclick="appendSciValue('5')">5</button>
+        <button type="button" onclick="appendSciValue('6')">6</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('×')">×</button>
 
-          <button onclick="appendSciValue('1')">1</button>
-          <button onclick="appendSciValue('2')">2</button>
-          <button onclick="appendSciValue('3')">3</button>
-          <button class="btn-sci-op" onclick="appendSciValue('-')">-</button>
+        <button type="button" onclick="appendSciValue('1')">1</button>
+        <button type="button" onclick="appendSciValue('2')">2</button>
+        <button type="button" onclick="appendSciValue('3')">3</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('-')">-</button>
 
-          <button onclick="appendSciValue('0')">0</button>
-          <button onclick="appendSciValue('.')">.</button>
-          <button class="btn-sci-ac" onclick="sciBackspace()">⌫</button>
-          <button class="btn-sci-eq" onclick="calculateSciResult()">=</button>
-        </div>
+        <button type="button" onclick="appendSciValue('0')">0</button>
+        <button type="button" onclick="appendSciValue(')')">)</button>
+        <button type="button" class="btn-sci-ac" onclick="sciBackspace()">⌫</button>
+        <button type="button" class="btn-sci-eq" onclick="calculateSciResult()">=</button>
+      </div>
 
-        <!-- Algebra (Alphabet / Variables) Panel Added -->
-        <div id="sciAlgebra" class="calc-buttons-grid-box calc-panel-sec">
-          <button class="btn-sci-var" onclick="appendSciValue('x')">x</button>
-          <button class="btn-sci-var" onclick="appendSciValue('y')">y</button>
-          <button class="btn-sci-var" onclick="appendSciValue('z')">z</button>
-          <button class="btn-sci-ac" onclick="clearSciScreen()">AC</button>
+      <!-- Algebra Panel -->
+      <div id="sciAlgebra" class="calc-panel-sec">
+        <button type="button" class="btn-sci-var" onclick="appendSciValue('x')">x</button>
+        <button type="button" class="btn-sci-var" onclick="appendSciValue('y')">y</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('=')">=</button>
+        <button type="button" class="btn-sci-ac" onclick="clearSciScreen()">AC</button>
 
-          <button class="btn-sci-var" onclick="appendSciValue('a')">a</button>
-          <button class="btn-sci-var" onclick="appendSciValue('b')">b</button>
-          <button class="btn-sci-var" onclick="appendSciValue('c')">c</button>
-          <button class="btn-sci-op" onclick="appendSciValue('**2')">²</button>
+        <button type="button" class="btn-sci-var" onclick="appendSciValue('a')">a</button>
+        <button type="button" class="btn-sci-var" onclick="appendSciValue('b')">b</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('^2')">x²</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('^')">^</button>
 
-          <button class="btn-sci-op" onclick="appendSciValue('(')">(</button>
-          <button class="btn-sci-op" onclick="appendSciValue(')')">)</button>
-          <button class="btn-sci-op" onclick="appendSciValue('**')">^</button>
-          <button class="btn-sci-op" onclick="appendSciValue('/')">÷</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('(')">(</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue(')')">)</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('×')">×</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('÷')">÷</button>
 
-          <button onclick="appendSciValue('7')">7</button>
-          <button onclick="appendSciValue('8')">8</button>
-          <button onclick="appendSciValue('9')">9</button>
-          <button class="btn-sci-op" onclick="appendSciValue('*')">×</button>
+        <button type="button" onclick="appendSciValue('7')">7</button>
+        <button type="button" onclick="appendSciValue('8')">8</button>
+        <button type="button" onclick="appendSciValue('9')">9</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('+')">+</button>
 
-          <button onclick="appendSciValue('4')">4</button>
-          <button onclick="appendSciValue('5')">5</button>
-          <button onclick="appendSciValue('6')">6</button>
-          <button class="btn-sci-op" onclick="appendSciValue('-')">-</button>
+        <button type="button" onclick="appendSciValue('4')">4</button>
+        <button type="button" onclick="appendSciValue('5')">5</button>
+        <button type="button" onclick="appendSciValue('6')">6</button>
+        <button type="button" class="btn-sci-op" onclick="appendSciValue('-')">-</button>
 
-          <button onclick="appendSciValue('1')">1</button>
-          <button onclick="appendSciValue('2')">2</button>
-          <button onclick="appendSciValue('3')">3</button>
-          <button class="btn-sci-op" onclick="appendSciValue('+')">+</button>
+        <button type="button" onclick="appendSciValue('1')">1</button>
+        <button type="button" onclick="appendSciValue('2')">2</button>
+        <button type="button" onclick="appendSciValue('3')">3</button>
+        <button type="button" onclick="appendSciValue('0')">0</button>
 
-          <button onclick="appendSciValue('0')">0</button>
-          <button onclick="appendSciValue('.')">.</button>
-          <button class="btn-sci-ac" onclick="sciBackspace()">⌫</button>
-          <button class="btn-sci-eq" onclick="calculateSciResult()">=</button>
-        </div>
+        <button type="button" onclick="appendSciValue('.')">.</button>
+        <button type="button" class="btn-sci-ac" onclick="sciBackspace()">⌫</button>
+        <button type="button" class="btn-sci-eq" style="grid-column: span 2;" onclick="calculateSciResult()">Solve / =</button>
       </div>
     </div>
   </div>
-
+</div>
+  
   <!-- Modals Section -->
   <div class="calc-modal" id="ocrModal" onclick="if(event.target === this) closeOcrModal()">
     <div class="calc-box" style="max-width: 600px;">
@@ -2701,64 +2703,168 @@ function startVoice() {
       setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     }
 
-    // Scientific Calculator Logic
-    function openScientificCalcModal() { showModal('scientificCalcModal'); }
-    function closeScientificCalcModal() { hideModal('scientificCalcModal'); }
+  // --- Complete Scientific Calculator Logic (Basic, Trig, Calculus, Algebra) ---
+let sciAngleMode = 'DEG';
 
-    function switchSciTab(panelId, event) {
-      document.querySelectorAll('.calc-panel-sec').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.calc-tab-btn').forEach(b => b.classList.remove('active'));
-      const target = document.getElementById(panelId);
-      if (target) target.classList.add('active');
-      if (event && event.currentTarget) event.currentTarget.classList.add('active');
+function openScientificCalcModal() { showModal('scientificCalcModal'); }
+function closeScientificCalcModal() { hideModal('scientificCalcModal'); }
+
+function toggleAngleMode() {
+  sciAngleMode = (sciAngleMode === 'DEG') ? 'RAD' : 'DEG';
+  const badge = document.getElementById('angleModeBadge');
+  if (badge) badge.innerText = sciAngleMode;
+}
+
+function switchSciTab(panelId, btnEl) {
+  document.querySelectorAll('.calc-panel-sec').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.calc-tab-btn').forEach(b => b.classList.remove('active'));
+  const target = document.getElementById(panelId);
+  if (target) target.classList.add('active');
+  if (btnEl) btnEl.classList.add('active');
+}
+
+function appendSciValue(value) {
+  const scr = document.getElementById("scientificOutput");
+  if (!scr) return;
+  if (scr.innerText === "0" && value !== '.' && !value.startsWith('^')) {
+    scr.innerText = value;
+  } else if (scr.innerText === "Error" || scr.innerText.startsWith("x =")) {
+    scr.innerText = value;
+  } else {
+    scr.innerText += value;
+  }
+}
+
+function appendSciFunc(func) {
+  const scr = document.getElementById("scientificOutput");
+  if (!scr) return;
+  if (scr.innerText === "0" || scr.innerText === "Error" || scr.innerText.startsWith("x =")) {
+    scr.innerText = func;
+  } else {
+    scr.innerText += func;
+  }
+}
+
+function clearSciScreen() {
+  const scr = document.getElementById("scientificOutput");
+  const hist = document.getElementById("scientificHistory");
+  if (scr) scr.innerText = "0";
+  if (hist) hist.innerText = "";
+}
+
+function sciBackspace() {
+  const scr = document.getElementById("scientificOutput");
+  if (!scr) return;
+  if (scr.innerText.length > 1 && scr.innerText !== "Error") {
+    scr.innerText = scr.innerText.slice(0, -1);
+  } else {
+    scr.innerText = "0";
+  }
+}
+
+function factorialCalc(n) {
+  n = Math.floor(n);
+  if (n < 0) return NaN;
+  if (n === 0 || n === 1) return 1;
+  let res = 1;
+  for (let i = 2; i <= n; i++) res *= i;
+  return res;
+}
+
+// Helper for Trig in DEG or RAD
+function sciSin(x) { return sciAngleMode === 'DEG' ? Math.sin(x * Math.PI / 180) : Math.sin(x); }
+function sciCos(x) { return sciAngleMode === 'DEG' ? Math.cos(x * Math.PI / 180) : Math.cos(x); }
+function sciTan(x) {
+  if (sciAngleMode === 'DEG' && Math.abs(x % 180) === 90) return Infinity;
+  return sciAngleMode === 'DEG' ? Math.tan(x * Math.PI / 180) : Math.tan(x);
+}
+function sciAsin(x) { return sciAngleMode === 'DEG' ? (Math.asin(x) * 180 / Math.PI) : Math.asin(x); }
+function sciAcos(x) { return sciAngleMode === 'DEG' ? (Math.acos(x) * 180 / Math.PI) : Math.acos(x); }
+function sciAtan(x) { return sciAngleMode === 'DEG' ? (Math.atan(x) * 180 / Math.PI) : Math.atan(x); }
+
+// Simple Linear Equation Solver for 'x' (e.g., 2x + 5 = 15)
+function solveLinearX(eqStr) {
+  try {
+    const sides = eqStr.split('=');
+    if (sides.length !== 2) return null;
+    const evalSide = (expr, xVal) => {
+      let cleaned = expr
+        .replace(/×/g, '*').replace(/÷/g, '/')
+        .replace(/(\d)(x)/gi, '$1*$2')
+        .replace(/x/gi, `(${xVal})`);
+      return Function('"use strict";return (' + cleaned + ')')();
+    };
+    const f0 = evalSide(sides[0], 0) - evalSide(sides[1], 0);
+    const f1 = evalSide(sides[0], 1) - evalSide(sides[1], 1);
+    const slope = f1 - f0;
+    if (slope === 0) return f0 === 0 ? "Infinite solutions" : "No solution";
+    const x = -f0 / slope;
+    return `x = ${Number(x.toFixed(6))}`;
+  } catch (e) {
+    return null;
+  }
+}
+
+function calculateSciResult() {
+  const scr = document.getElementById("scientificOutput");
+  const hist = document.getElementById("scientificHistory");
+  if (!scr) return;
+
+  const rawExpr = scr.innerText.trim();
+
+  // 1. Check if Algebra Equation with '=' (e.g. 2x + 4 = 10)
+  if (rawExpr.includes('=') && /x/i.test(rawExpr)) {
+    const solved = solveLinearX(rawExpr);
+    if (solved) {
+      if (hist) hist.innerText = rawExpr;
+      scr.innerText = solved;
+      return;
+    }
+  }
+
+  // 2. Check if Algebraic expression with variables (a, b, x, y)
+  if (/[abxy]/i.test(rawExpr)) {
+    if (hist) hist.innerText = rawExpr;
+    scr.innerText = rawExpr.replace(/\*\*/g, '^');
+    return;
+  }
+
+  try {
+    let expr = rawExpr
+      .replace(/×/g, '*')
+      .replace(/÷/g, '/')
+      .replace(/\^/g, '**')
+      .replace(/π/g, 'Math.PI')
+      .replace(/\be\b/g, 'Math.E')
+      .replace(/√\(/g, 'Math.sqrt(')
+      .replace(/ln\(/g, 'Math.log(')
+      .replace(/log\(/g, 'Math.log10(')
+      .replace(/asin\(/g, 'sciAsin(')
+      .replace(/acos\(/g, 'sciAcos(')
+      .replace(/atan\(/g, 'sciAtan(')
+      .replace(/sin\(/g, 'sciSin(')
+      .replace(/cos\(/g, 'sciCos(')
+      .replace(/tan\(/g, 'sciTan(')
+      .replace(/(\d+)!/g, 'factorialCalc($1)');
+
+    // Auto-close missing parentheses (e.g. sin(30 -> sin(30))
+    const openCount = (expr.match(/\(/g) || []).length;
+    const closeCount = (expr.match(/\)/g) || []).length;
+    if (openCount > closeCount) {
+      expr += ')'.repeat(openCount - closeCount);
     }
 
-    function appendSciValue(value) {
-      const scr = document.getElementById("scientificOutput");
-      if (!scr) return;
-      if (scr.innerText === "0" && value !== '.') scr.innerText = value;
-      else scr.innerText += value;
+    let result = Function('"use strict";return (' + expr + ')')();
+    if (typeof result === 'number' && !isNaN(result)) {
+      result = Number(result.toFixed(8)); // Fix floating point issues like sin(30) = 0.5000000000000001
     }
 
-    function appendSciFunc(func) {
-      const scr = document.getElementById("scientificOutput");
-      if (!scr) return;
-      if (scr.innerText === "0") scr.innerText = func;
-      else scr.innerText += func;
-    }
-
-    function clearSciScreen() {
-      const scr = document.getElementById("scientificOutput");
-      const hist = document.getElementById("scientificHistory");
-      if (scr) scr.innerText = "0";
-      if (hist) hist.innerText = "";
-    }
-
-    function sciBackspace() {
-      const scr = document.getElementById("scientificOutput");
-      if (!scr) return;
-      if (scr.innerText.length > 1) scr.innerText = scr.innerText.slice(0, -1);
-      else scr.innerText = "0";
-    }
-
-    function calculateSciResult() {
-      const scr = document.getElementById("scientificOutput");
-      const hist = document.getElementById("scientificHistory");
-      if (!scr) return;
-      try {
-        let expression = scr.innerText.replace(/×/g, '*').replace(/÷/g, '/').replace(/\^/g, '**');
-        if (/[a-zA-Z]/.test(expression) && !expression.includes('Math.')) {
-          if (hist) hist.innerText = scr.innerText + " (Simplified)";
-          return;
-        }
-        let result = Function('"use strict";return (' + expression + ')')();
-        if (hist) hist.innerText = scr.innerText + " =";
-        scr.innerText = result;
-      } catch (error) {
-        scr.innerText = "Error";
-      }
-    }
-
+    if (hist) hist.innerText = rawExpr + " =";
+    scr.innerText = result;
+  } catch (error) {
+    scr.innerText = "Error";
+  }
+}
     // Love India Modal & Star Rating Functions
     function openDonateModal() { showModal('donateModal'); }
     function closeDonateModal() { hideModal('donateModal'); }
