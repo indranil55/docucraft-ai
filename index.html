@@ -3330,7 +3330,175 @@ function sanitizeFileName(name) {
   return cleaned || 'My_Resume';
 }
 
-// Resume Maker A4 PDF & Word Download Logic (XSS-Safe)
+// Escape special HTML characters to prevent XSS
+function escapeResumeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, function (ch) {
+    return {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch];
+  });
+}
+
+// Sanitize filename so invalid OS characters don't break downloads
+function sanitizeFileName(name) {
+  const cleaned = String(name || 'My_Resume')
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, '')
+    .replace(/\s+/g, '_');
+  return cleaned || 'My_Resume';
+}
+
+// Escape text for raw PDF text stream
+function escapePdfText(str) {
+  return String(str ?? '')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
+}
+
+// Wrap long lines cleanly to fit inside A4 page width
+function wrapPdfLines(text, maxCharsPerLine) {
+  const paragraphs = String(text ?? '').replace(/\r\n/g, '\n').split('\n');
+  const wrapped = [];
+
+  for (const para of paragraphs) {
+    const trimmed = para.trim();
+    if (!trimmed) {
+      wrapped.push('');
+      continue;
+    }
+    const words = trimmed.split(/\s+/);
+    let currentLine = '';
+
+    for (const word of words) {
+      if (!currentLine) {
+        currentLine = word;
+      } else if ((currentLine + ' ' + word).length <= maxCharsPerLine) {
+        currentLine += ' ' + word;
+      } else {
+        wrapped.push(currentLine);
+        currentLine = word;
+      }
+    }
+    if (currentLine) {
+      wrapped.push(currentLine);
+    }
+  }
+  return wrapped;
+}
+
+// Build a valid A4 PDF Blob directly in pure JavaScript (No external library)
+function buildA4ResumePdfBlob(data) {
+  // Standard A4 in points: 595.28 x 841.89
+  const pageWidth = 595.28;
+  const pageHeight = 841.89;
+  const marginX = 48;
+  let y = pageHeight - 56;
+
+  const ops = [];
+
+  function drawText(text, x, yPos, fontSize, bold, rgb) {
+    const fontKey = bold ? '/F2' : '/F1';
+    const [r, g, b] = rgb || [0.07, 0.09, 0.15];
+    ops.push(
+      `BT ${fontKey} ${fontSize} Tf ${r} ${g} ${b} rg 1 0 0 1 ${x.toFixed(2)} ${yPos.toFixed(2)} Tm (${escapePdfText(text)}) Tj ET`
+    );
+  }
+
+  function drawLine(x1, y1, x2, y2, width, rgb) {
+    const [r, g, b] = rgb || [0.11, 0.31, 0.85];
+    ops.push(
+      `${r} ${g} ${b} RG ${width} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`
+    );
+  }
+
+  // Header Name
+  drawText(data.name, marginX, y, 22, true, [0.11, 0.31, 0.85]);
+  y -= 10;
+  drawLine(marginX, y, pageWidth - marginX, y, 1.5, [0.11, 0.31, 0.85]);
+  y -= 18;
+
+  // Contact Info Line
+  const contactItems = [];
+  if (data.email) contactItems.push(`Email: ${data.email}`);
+  if (data.phone) contactItems.push(`Phone: ${data.phone}`);
+  if (data.address) contactItems.push(`Location: ${data.address}`);
+  if (contactItems.length > 0) {
+    const contactLines = wrapPdfLines(contactItems.join('  |  '), 85);
+    for (const line of contactLines) {
+      drawText(line, marginX, y, 10, false, [0.22, 0.25, 0.32]);
+      y -= 14;
+    }
+    y -= 8;
+  }
+
+  // Section 1: Summary & Experience
+  drawText('PROFESSIONAL SUMMARY & EXPERIENCE', marginX, y, 12, true, [0.06, 0.09, 0.16]);
+  y -= 5;
+  drawLine(marginX, y, pageWidth - marginX, y, 0.6, [0.80, 0.84, 0.88]);
+  y -= 16;
+
+  const summaryLines = wrapPdfLines(data.summary || 'Not provided', 82);
+  for (const line of summaryLines) {
+    if (y < 60) break;
+    drawText(line, marginX, y, 11, false, [0.12, 0.16, 0.23]);
+    y -= 15;
+  }
+  y -= 12;
+
+  // Section 2: Education & Skills
+  if (y > 80) {
+    drawText('EDUCATION & SKILLS', marginX, y, 12, true, [0.06, 0.09, 0.16]);
+    y -= 5;
+    drawLine(marginX, y, pageWidth - marginX, y, 0.6, [0.80, 0.84, 0.88]);
+    y -= 16;
+
+    const skillLines = wrapPdfLines(data.skills || 'Not provided', 82);
+    for (const line of skillLines) {
+      if (y < 50) break;
+      drawText(line, marginX, y, 11, false, [0.12, 0.16, 0.23]);
+      y -= 15;
+    }
+  }
+
+  const streamContent = ops.join('\n') + '\n';
+  const streamByteLength = new TextEncoder().encode(streamContent).length;
+
+  const objects = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n`,
+    '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+    '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n',
+    `6 0 obj\n<< /Length ${streamByteLength} >>\nstream\n${streamContent}endstream\nendobj\n`
+  ];
+
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+
+  for (const obj of objects) {
+    offsets.push(new TextEncoder().encode(pdf).length);
+    pdf += obj;
+  }
+
+  const xrefStart = new TextEncoder().encode(pdf).length;
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += '0000000000 65535 f \n';
+  for (let i = 1; i < offsets.length; i++) {
+    pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  }
+
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+  return new Blob([pdf], { type: 'application/pdf' });
+}
+
+// Resume Maker Direct A4 PDF & Word Download Logic (Zero External Dependencies)
 function generateResumeA4(type) {
   const rawName = (document.getElementById('resumeName')?.value || '').trim() || 'My Resume';
   const rawEmail = (document.getElementById('resumeEmail')?.value || '').trim();
@@ -3339,35 +3507,48 @@ function generateResumeA4(type) {
   const rawSummary = (document.getElementById('resumeSummary')?.value || '').trim();
   const rawSkills = (document.getElementById('resumeSkills')?.value || '').trim();
 
-  const safeName = escapeResumeHtml(rawName);
-  const safeSummary = escapeResumeHtml(rawSummary);
-  const safeSkills = escapeResumeHtml(rawSkills);
-
-  // Build contact line cleanly without trailing separators
-  const contactParts = [];
-  if (rawEmail) contactParts.push(`Email: ${escapeResumeHtml(rawEmail)}`);
-  if (rawPhone) contactParts.push(`Phone: ${escapeResumeHtml(rawPhone)}`);
-  if (rawAddress) contactParts.push(`Location: ${escapeResumeHtml(rawAddress)}`);
-  const contactLine = contactParts.join(' &nbsp;|&nbsp; ');
-
-  const resumeHtml = `
-    <div style="font-family: Arial, sans-serif; color: #111827; padding: 30px; line-height: 1.6; max-width: 750px; margin: auto;">
-      <h1 style="margin: 0 0 6px 0; color: #1d4ed8; font-size: 26px; border-bottom: 2px solid #1d4ed8; padding-bottom: 8px;">${safeName}</h1>
-      ${
-        contactLine
-          ? `<p style="margin: 0 0 18px 0; font-size: 13px; color: #374151;">${contactLine}</p>`
-          : `<div style="margin-bottom: 18px;"></div>`
-      }
-      <h3 style="color: #0f172a; font-size: 16px; margin: 16px 0 6px 0; text-transform: uppercase;">Professional Summary &amp; Experience</h3>
-      <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${safeSummary}</p>
-      <h3 style="color: #0f172a; font-size: 16px; margin: 16px 0 6px 0; text-transform: uppercase;">Education &amp; Skills</h3>
-      <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${safeSkills}</p>
-    </div>
-  `;
-
   const fileBaseName = sanitizeFileName(rawName);
 
+  const downloadBlob = (blob, fileName) => {
+    const url = URL.createObjectURL(blob);
+    if (typeof triggerDownload === 'function') {
+      triggerDownload(url, fileName);
+    } else {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
+
   if (type === 'word') {
+    const safeName = escapeResumeHtml(rawName);
+    const safeSummary = escapeResumeHtml(rawSummary);
+    const safeSkills = escapeResumeHtml(rawSkills);
+    const contactParts = [];
+    if (rawEmail) contactParts.push(`Email: ${escapeResumeHtml(rawEmail)}`);
+    if (rawPhone) contactParts.push(`Phone: ${escapeResumeHtml(rawPhone)}`);
+    if (rawAddress) contactParts.push(`Location: ${escapeResumeHtml(rawAddress)}`);
+    const contactLine = contactParts.join(' &nbsp;|&nbsp; ');
+
+    const resumeHtml = `
+      <div style="font-family: Arial, sans-serif; color: #111827; padding: 30px; line-height: 1.6; max-width: 750px; margin: auto;">
+        <h1 style="margin: 0 0 6px 0; color: #1d4ed8; font-size: 26px; border-bottom: 2px solid #1d4ed8; padding-bottom: 8px;">${safeName}</h1>
+        ${
+          contactLine
+            ? `<p style="margin: 0 0 18px 0; font-size: 13px; color: #374151;">${contactLine}</p>`
+            : `<div style="margin-bottom: 18px;"></div>`
+        }
+        <h3 style="color: #0f172a; font-size: 16px; margin: 16px 0 6px 0; text-transform: uppercase;">Professional Summary &amp; Experience</h3>
+        <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${safeSummary}</p>
+        <h3 style="color: #0f172a; font-size: 16px; margin: 16px 0 6px 0; text-transform: uppercase;">Education &amp; Skills</h3>
+        <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${safeSkills}</p>
+      </div>
+    `;
+
     const docContent = `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office"
       xmlns:w="urn:schemas-microsoft-com:office:word"
@@ -3379,45 +3560,21 @@ function generateResumeA4(type) {
 <body>${resumeHtml}</body>
 </html>`;
 
-    const blob = new Blob(['\ufeff', docContent], { type: 'application/msword' });
-    const url = URL.createObjectURL(blob);
-
-    if (typeof triggerDownload === 'function') {
-      triggerDownload(url, `${fileBaseName}_Resume.doc`);
-    } else {
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${fileBaseName}_Resume.doc`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }
-
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  } else {
-    const printWin = window.open('', '_blank', 'width=800,height=900');
-    if (!printWin) {
-      alert('Please allow pop-ups in your browser to save as A4 PDF.');
-      return;
-    }
-
-    printWin.document.open();
-    printWin.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body></body></html>');
-    printWin.document.close();
-
-    printWin.document.title = `${rawName} - Resume (A4)`;
-
-    const styleEl = printWin.document.createElement('style');
-    styleEl.textContent = '@page { size: A4; margin: 15mm; } body { margin: 0; }';
-    printWin.document.head.appendChild(styleEl);
-
-    printWin.document.body.innerHTML = resumeHtml;
-    printWin.focus();
-
-    setTimeout(() => {
-      printWin.print();
-    }, 300);
+    const wordBlob = new Blob(['\ufeff', docContent], { type: 'application/msword' });
+    downloadBlob(wordBlob, `${fileBaseName}_Resume.doc`);
+    return;
   }
+
+  // Direct A4 PDF Download (No external library, no print dialog)
+  const pdfBlob = buildA4ResumePdfBlob({
+    name: rawName,
+    email: rawEmail,
+    phone: rawPhone,
+    address: rawAddress,
+    summary: rawSummary,
+    skills: rawSkills
+  });
+  downloadBlob(pdfBlob, `${fileBaseName}_Resume_A4.pdf`);
 }
     // Prescription Maker Logic Added
     function openPrescriptionMakerModal() { showModal('prescriptionMakerModal'); }
