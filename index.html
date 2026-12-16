@@ -67,7 +67,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js?v=3"></script>
   <link rel="stylesheet" href="style.css?v=3">
-
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous"></script>
   <style>
     header div[style*="gap"] button, 
     header div[style*="gap"] a {
@@ -3322,30 +3322,7 @@ function calculateSciResult() {
       triggerDownload(URL.createObjectURL(blob), 'DocuCraft_Notepad_Document.txt');
     }
 
-    // Resume Maker A4 PDF & Word Download Logic
-    function openResumeMakerModal() { showModal('resumeMakerModal'); }
-    function closeResumeMakerModal() { hideModal('resumeMakerModal'); }
-    function generateResumeA4(type) {
-      const name = document.getElementById('resumeName').value.trim() || 'My Resume';
-      const email = document.getElementById('resumeEmail').value.trim() || '';
-      const phone = document.getElementById('resumePhone').value.trim() || '';
-      const address = document.getElementById('resumeAddress').value.trim() || '';
-      const summary = document.getElementById('resumeSummary').value.trim() || '';
-      const skills = document.getElementById('resumeSkills').value.trim() || '';
-
-      function escapeResumeHtml(str) {
-      return String(str ?? '').replace(/[&<>"']/g, function (ch) {
-        return {
-          '&': '&amp;',
-          '<': '&lt;',
-          '>': '&gt;',
-          '"': '&quot;',
-          "'": '&#39;'
-        }[ch];
-      });
-    }
-
-    // Resume Maker A4 PDF & Word Download Logic (XSS-Safe)
+    // Resume Maker Direct A4 PDF & Word Download Logic (XSS-Safe, No Print Dialog)
     function generateResumeA4(type) {
       const rawName = document.getElementById('resumeName').value.trim() || 'My Resume';
       const safeName = escapeResumeHtml(rawName);
@@ -3356,41 +3333,54 @@ function calculateSciResult() {
       const safeSkills = escapeResumeHtml(document.getElementById('resumeSkills').value.trim());
 
       const resumeHtml = `
-        <div style="font-family: Arial, sans-serif; color: #111827; padding: 30px; line-height: 1.6; max-width: 750px; margin: auto;">
-          <h1 style="margin: 0 0 6px 0; color: #1d4ed8; font-size: 26px; border-bottom: 2px solid #1d4ed8; padding-bottom: 8px;">${safeName}</h1>
-          <p style="margin: 0 0 18px 0; font-size: 13px; color: #374151;">
+        <div style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; color: #111827; padding: 36px 40px; line-height: 1.65; width: 794px; min-height: 1122px; box-sizing: border-box; background: #ffffff;">
+          <h1 style="margin: 0 0 8px 0; color: #1d4ed8; font-size: 28px; font-weight: 800; border-bottom: 2.5px solid #1d4ed8; padding-bottom: 8px;">${safeName}</h1>
+          <p style="margin: 0 0 22px 0; font-size: 13.5px; color: #374151; font-weight: 500;">
             ${safeEmail ? 'Email: ' + safeEmail + ' &nbsp;|&nbsp; ' : ''}
             ${safePhone ? 'Phone: ' + safePhone + ' &nbsp;|&nbsp; ' : ''}
             ${safeAddress ? 'Location: ' + safeAddress : ''}
           </p>
-          <h3 style="color: #0f172a; font-size: 16px; margin: 16px 0 6px 0; text-transform: uppercase;">Professional Summary &amp; Experience</h3>
-          <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${safeSummary}</p>
-          <h3 style="color: #0f172a; font-size: 16px; margin: 16px 0 6px 0; text-transform: uppercase;">Education &amp; Skills</h3>
-          <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${safeSkills}</p>
+          <h3 style="color: #0f172a; font-size: 16px; font-weight: 700; margin: 20px 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;">Professional Summary &amp; Experience</h3>
+          <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${safeSummary || 'Not provided'}</p>
+          <h3 style="color: #0f172a; font-size: 16px; font-weight: 700; margin: 22px 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;">Education &amp; Skills</h3>
+          <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${safeSkills || 'Not provided'}</p>
         </div>
       `;
+
+      const fileNameBase = rawName.replace(/\s+/g, '_');
 
       if (type === 'word') {
         const docContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>${safeName} Resume</title></head><body>${resumeHtml}</body></html>`;
         const blob = new Blob(['\ufeff', docContent], { type: 'application/msword' });
-        triggerDownload(URL.createObjectURL(blob), `${rawName.replace(/\s+/g, '_')}_Resume.doc`);
+        triggerDownload(URL.createObjectURL(blob), `${fileNameBase}_Resume.doc`);
+        return;
+      }
+
+      // Direct A4 PDF Download without Print Preview popup
+      if (typeof html2pdf === 'function') {
+        const container = document.createElement('div');
+        container.style.position = 'fixed';
+        container.style.left = '-9999px';
+        container.style.top = '0';
+        container.innerHTML = resumeHtml;
+        document.body.appendChild(container);
+
+        const opt = {
+          margin: 0,
+          filename: `${fileNameBase}_Resume_A4.pdf`,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, width: 794 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(container.firstElementChild).save().then(() => {
+          document.body.removeChild(container);
+        }).catch(() => {
+          document.body.removeChild(container);
+          alert("PDF generation failed. Please try again.");
+        });
       } else {
-        const printWin = window.open('', '_blank', 'width=800,height=900');
-        if (!printWin) {
-          alert("Please allow pop-ups in your browser to save as A4 PDF.");
-          return;
-        }
-        printWin.document.open();
-        printWin.document.title = `${rawName} - Resume (A4)`;
-
-        const styleEl = printWin.document.createElement('style');
-        styleEl.textContent = '@page { size: A4; margin: 15mm; } body { margin: 0; }';
-        printWin.document.head.appendChild(styleEl);
-
-        printWin.document.body.innerHTML = resumeHtml;
-        printWin.document.close();
-        printWin.focus();
-        setTimeout(() => { printWin.print(); }, 250);
+        alert("PDF generator is loading, please try again in a second.");
       }
     }
     // Prescription Maker Logic Added
