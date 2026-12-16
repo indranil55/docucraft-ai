@@ -3320,27 +3320,6 @@ function calculateSciResult() {
       const blob = new Blob([val], { type: 'text/plain;charset=utf-8' });
       triggerDownload(URL.createObjectURL(blob), 'DocuCraft_Notepad_Document.txt');
     }
-// Resume Maker Modal Controls
-function openResumeMakerModal() {
-  showModal('resumeMakerModal');
-}
-
-function closeResumeMakerModal() {
-  hideModal('resumeMakerModal');
-}
-
-// Escape special HTML characters to prevent XSS
-function escapeResumeHtml(str) {
-  return String(str ?? '').replace(/[&<>"']/g, function (ch) {
-    return {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    }[ch];
-  });
-}
 
 // Sanitize filename so invalid OS characters don't break downloads
 function sanitizeFileName(name) {
