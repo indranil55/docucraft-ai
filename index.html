@@ -383,21 +383,10 @@
 
     .pen-color-dot { width: 24px; height: 24px; border-radius: 50%; display: inline-block; cursor: pointer; border: 2px solid #ffffff; box-shadow: 0 0 0 1px #cbd5e1; margin-right: 8px; vertical-align: middle; transition: transform 0.1s, box-shadow 0.2s; }
   </style>
-
-  <script>
-    (function() {
-      const ua = navigator.userAgent || navigator.vendor || window.opera;
-      const isFacebook = /FBAN|FBAV|Instagram|WhatsApp|FB_IAB|FB4A/i.test(ua);
-      if (isFacebook && /android/i.test(ua)) {
-        const currentUrl = window.location.href;
-        const cleanUrl = currentUrl.replace(/^https?:\/\//i, '');
-        window.location.href = 'intent://' + cleanUrl + '#Intent;scheme=https;package=com.android.chrome;end;';
-      }
-    })();
-  </script>
+  
 </head>
 <body id="pageBody">
-
+<div id="networkStatusBanner" style="display:none; text-align:center; padding:8px; font-weight:bold; position:sticky; top:0; z-index:100000;"></div>
   <header>
    <div id="autoToolsContainer" class="tools-list-container"></div>
     <div class="nav-container">
@@ -444,7 +433,7 @@
     <!-- Search Bar Inner Box -->
     <div class="search-box-inner">
         <i class="fa-solid fa-magnifying-glass search-icon"></i>
-        <input type="text" id="toolSearchInput" class="search-input" placeholder="Search any tool (e.g. Merge PDF, KB Resizer, Notepad)...">
+       <input type="text" id="toolSearchInput" class="search-input" oninput="filterToolsBySearch()" placeholder="Search any tool (e.g. Merge PDF, KB Resizer, Notepad)...">
         
         <div class="voice-assistant-container">
             <button type="button" id="voiceSearchBtn" class="voice-btn" onclick="startVoice()" title="Search by voice">
@@ -608,25 +597,11 @@
         <span class="tool-meta">Open Calculator &rarr;</span>
       </div>
 
-      <div class="tool-card" data-cat="utility" onclick="openDocTranslatorModal()">
+      <div class="tool-card" data-cat="generator" onclick="openDocTranslatorModal()">
         <div class="tool-icon" style="background:#f3e8ff; color:#9333ea;"><i class="fa-solid fa-language"></i></div>
         <h3>DocuCraft AI Translator <span class="badge-new">NEW</span></h3>
         <p>Translate paragraphs, text files, or document content into world languages instantly.</p>
         <span class="tool-meta">Open Translator &rarr;</span>
-      </div>
-
-      <div class="tool-card" data-cat="utility" onclick="openPitchToTextModal()">
-        <div class="tool-icon" style="background:#e0f7fa; color:#00796b;"><i class="fa-solid fa-microphone"></i></div>
-        <h3>Pitch to Text (Voice Typing) <span class="badge-new">NEW</span></h3>
-        <p>Speak into your microphone and convert your speech into editable text instantly.</p>
-        <span class="tool-meta">Open Pitch to Text &rarr;</span>
-      </div>
-
-      <div class="tool-card" data-cat="utility" onclick="openTextToSpeechModal()">
-        <div class="tool-icon" style="background:#e0f7fa; color:#00acc1;"><i class="fa-solid fa-volume-high"></i></div>
-        <h3>Text-to-Speech Converter <span class="badge-new">NEW</span></h3>
-        <p>Convert any text into natural-sounding spoken audio and download transcript/audio.</p>
-        <span class="tool-meta">Open Text-to-Speech &rarr;</span>
       </div>
 
       <div class="tool-card" data-cat="finance" onclick="openTipCalculatorModal()">
@@ -636,46 +611,39 @@
         <span class="tool-meta">Open Tip Calculator &rarr;</span>
       </div>
 
-      <div class="tool-card" data-cat="health" onclick="openSleepCalculatorModal()">
+      <div class="tool-card" data-cat="generator" onclick="openSleepCalculatorModal()">
         <div class="tool-icon" style="background:#ede7f6; color:#512da8;"><i class="fa-solid fa-bed"></i></div>
         <h3>Sleep Calculator <span class="badge-new">NEW</span></h3>
         <p>Calculate optimal bedtime and wake-up times based on sleep cycles.</p>
         <span class="tool-meta">Open Sleep Calculator &rarr;</span>
       </div>
 
-      <div class="tool-card" data-cat="security" onclick="openPasswordModal()">
+      <div class="tool-card" data-cat="generator" onclick="openPasswordModal()">
         <div class="tool-icon" style="background:#ffebee; color:#e53935;"><i class="fa-solid fa-key"></i></div>
         <h3>Random Password & PIN <span class="badge-new">NEW</span></h3>
         <p>Generate highly secure passwords, passphrases, and numbers.</p>
         <span class="tool-meta">Open Password Generator &rarr;</span>
       </div>
 
-      <div class="tool-card" data-cat="utility" onclick="openTextReverseModal()">
+      <div class="tool-card" data-cat="generator" onclick="openTextReverseModal()">
         <div class="tool-icon" style="background:#fce4ec; color:#d81b60;"><i class="fa-solid fa-right-left"></i></div>
         <h3>Text Reverse & Flip Tool <span class="badge-new">NEW</span></h3>
         <p>Reverse text strings, letters, or flip words upside down instantly.</p>
         <span class="tool-meta">Open Text Tool &rarr;</span>
       </div>
 
-      <div class="tool-card" data-cat="utility" onclick="openDateCalcModal()">
+      <div class="tool-card" data-cat="generator" onclick="openDateCalcModal()">
         <div class="tool-icon" style="background:#e3f2fd; color:#1e88e5;"><i class="fa-solid fa-calendar-days"></i></div>
         <h3>Days Counter Calculator <span class="badge-new">NEW</span></h3>
         <p>Find exact days, months, or years between two given dates.</p>
         <span class="tool-meta">Open Date Calculator &rarr;</span>
       </div>
 
-      <div class="tool-card" data-cat="document" onclick="openPdfSplitModal()">
+      <div class="tool-card" data-cat="organize" onclick="openPdfSplitModal()">
         <div class="tool-icon" style="background:#f3e5f5; color:#8e24aa;"><i class="fa-solid fa-object-ungroup"></i></div>
         <h3>PDF Page Rotator & Splitter <span class="badge-new">NEW</span></h3>
         <p>Rotate specific PDF pages or split large documents into separate files.</p>
         <span class="tool-meta">Open PDF Splitter &rarr;</span>
-      </div>
-
-      <div class="tool-card" data-cat="utility" onclick="openSpeedTestModal()">
-        <div class="tool-icon" style="background:#e8eaf6; color:#3f51b5;"><i class="fa-solid fa-gauge-high"></i></div>
-        <h3>Internet Speed Test <span class="badge-new">NEW</span></h3>
-        <p>Check your current network download and upload speeds quickly.</p>
-        <span class="tool-meta">Open Speed Test &rarr;</span>
       </div>
 
       <div class="tool-card" data-cat="finance" onclick="openAgeModal()">
@@ -700,7 +668,7 @@
         <span class="tool-meta">Open Tool &rarr;</span>
       </div>
      
-     <div class="tool-card" data-cat="toPdf" onclick="launchTool('textpdf')">
+      <div class="tool-card" data-cat="toPdf" onclick="launchTool('textpdf')">
         <div class="tool-icon" style="background:#f1f5f9; color:#0f172a;"><i class="fa-solid fa-file-lines"></i></div>
         <h3>Text to PDF <span class="badge-new">NEW</span></h3>
         <p>Create clean PDF documents from plain text files.</p>
@@ -1063,7 +1031,7 @@
         <span class="tool-meta">Open Tool &rarr;</span>
       </div>
       
-      <div class="tool-card" onclick="openSmartAiChat()">
+      <div class="tool-card" data-cat="generator" onclick="openSmartAiChat()">
         <div class="tool-icon" style="background: #fee2e2; color:#e5322d;">
           <i class="fa-solid fa-robot"></i>
         </div>
@@ -1073,7 +1041,6 @@
       </div>
     </div>
   </main>
-
   <!-- Love India Modal with Star Rating & QR Code Support (`qr.jpg`) -->
   <div class="calc-modal" id="donateModal" onclick="if(event.target === this) closeDonateModal()">
     <div class="calc-box" style="max-width: 420px; text-align: center;">
@@ -2452,7 +2419,7 @@
 
   <!-- Master JavaScript Application Logic with Apple Safari & Mobile Touch Adaptations -->
   <script>
-// --- Page Scroll Lock Helpers ---
+// --- Page Scroll Lock & Modal Helpers ---
 function lockPageScroll() {
   document.body.style.overflow = 'hidden';
 }
@@ -2461,34 +2428,169 @@ function unlockPageScroll() {
   document.body.style.overflow = '';
 }
 
-// --- Voice Command Execution Logic ---
+function showModal(id) {
+  const el = document.getElementById(id);
+  if (el) {
+    lockPageScroll();
+    el.style.display = 'flex';
+  }
+}
+
+function hideModal(id) {
+  const el = document.getElementById(id);
+  if (el) {
+    unlockPageScroll();
+    el.style.display = 'none';
+  }
+}
+
+function filterToolsBySearch() {
+  const q = (document.getElementById('toolSearchInput')?.value || '').toLowerCase();
+  const cards = document.querySelectorAll('.tool-card');
+  cards.forEach(card => {
+    const text = card.innerText.toLowerCase();
+    card.style.display = text.includes(q) ? 'flex' : 'none';
+  });
+}
+
+// --- Complete Voice Command Execution Logic (All Tools Supported) ---
 function executeVoiceCommand(transcript) {
   if (!transcript) return;
   const query = transcript.toLowerCase().trim();
 
-  // 1. Direct tool click mappings based on spoken input
-  if (query.includes("merge pdf")) {
-    document.querySelector('[data-tool="merge-pdf"]')?.click();
-  } else if (query.includes("compress pdf")) {
-    document.querySelector('[data-tool="compress-pdf"]')?.click();
-  } else if (query.includes("scientific calculator") || query.includes("calculator")) {
-    document.querySelector('[data-tool="calculator"]')?.click();
+  // 1. PDF Conversion & Organization Tools
+  if (query.includes("jpg to pdf")) {
+    if (typeof launchTool === "function") launchTool("jpgpdf");
+  } else if (query.includes("png to pdf")) {
+    if (typeof launchTool === "function") launchTool("pngpdf");
+  } else if (query.includes("text to pdf")) {
+    if (typeof launchTool === "function") launchTool("textpdf");
+  } else if (query.includes("pdf to jpg")) {
+    if (typeof launchTool === "function") launchTool("pdfjpg");
+  } else if (query.includes("pdf to png")) {
+    if (typeof launchTool === "function") launchTool("pdfpng");
+  } else if (query.includes("pdf to text")) {
+    if (typeof launchTool === "function") launchTool("pdftext");
+  } else if (query.includes("merge")) {
+    if (typeof launchTool === "function") launchTool("merge");
+  } else if (query.includes("split") || query.includes("rotate")) {
+    if (typeof launchTool === "function") launchTool("split");
+  } else if (query.includes("compress")) {
+    if (typeof launchTool === "function") launchTool("compress");
+  } else if (query.includes("organize") || query.includes("reorder")) {
+    if (typeof launchTool === "function") launchTool("organize");
+  } else if (query.includes("repair")) {
+    if (typeof launchTool === "function") launchTool("repair");
+  } else if (query.includes("edit pdf")) {
+    if (typeof launchTool === "function") launchTool("edit");
+  } else if (query.includes("protect") || query.includes("lock")) {
+    if (typeof launchTool === "function") launchTool("protect");
+  } else if (query.includes("delete page") || query.includes("remove page")) {
+    if (typeof launchTool === "function") launchTool("removePages");
+  } else if (query.includes("watermark") || query.includes("stamp")) {
+    if (typeof launchTool === "function") launchTool("watermark");
+
+  // 2. Photo, Cyber & Generator Tools
+  } else if (query.includes("exam")) {
+    if (typeof launchTool === "function") launchTool("examResizer");
+  } else if (query.includes("resize") || query.includes("kb") || query.includes("mb")) {
+    if (typeof launchTool === "function") launchTool("kbResizer");
+  } else if (query.includes("passport")) {
+    if (typeof launchTool === "function") launchTool("passportGrid");
+  } else if (query.includes("signature") || query.includes("sign")) {
+    if (typeof launchTool === "function") launchTool("sigPad");
+  } else if (query.includes("qr") || query.includes("upi")) {
+    if (typeof launchTool === "function") launchTool("qrGen");
+  } else if (query.includes("resume") || query.includes("cv")) {
+    openResumeMakerModal();
+  } else if (query.includes("prescription") || query.includes("doctor")) {
+    openPrescriptionMakerModal();
+  } else if (query.includes("notepad") || query.includes("note")) {
+    openNotepadModal();
+  } else if (query.includes("contact") || query.includes("support")) {
+    openContactModal();
+  } else if (query.includes("typing")) {
+    openTypingModal();
   } else if (query.includes("barcode")) {
-    document.querySelector('[onclick*="openBarcodeModal"]')?.click();
-  } else if (query.includes("color picker") || query.includes("hex")) {
-    document.querySelector('[onclick*="openColorPickerModal"]')?.click();
-  } else if (query.includes("ppf calculator") || query.includes("ppf")) {
-    document.querySelector('[onclick*="openPpfModal"]')?.click();
-  } else if (query.includes("salary")) {
-    document.querySelector('[onclick*="openSalaryModal"]')?.click();
+    openBarcodeModal();
+  } else if (query.includes("color") || query.includes("hex")) {
+    openColorPickerModal();
+  } else if (query.includes("base64")) {
+    openBase64Modal();
+  } else if (query.includes("hashtag")) {
+    openHashtagModal();
+  } else if (query.includes("unit")) {
+    openUnitConvModal();
+  } else if (query.includes("duplicate")) {
+    openDupRemoverModal();
+  } else if (query.includes("translate") || query.includes("translator")) {
+    openDocTranslatorModal();
+  } else if (query.includes("password") || query.includes("pin")) {
+    openPasswordModal();
+  } else if (query.includes("reverse") || query.includes("flip")) {
+    openTextReverseModal();
+  } else if (query.includes("sleep")) {
+    openSleepModal();
+  } else if (query.includes("assistant") || query.includes("ai chat")) {
+    if (typeof openSmartAiChat === "function") openSmartAiChat();
+
+  // 3. Finance, Academic & Daily Calculators
+  } else if (query.includes("scientific") || query.includes("calculator")) {
+    openScientificCalcModal();
+  } else if (query.includes("prepayment") || query.includes("interest saver")) {
+    openPrepayModal();
+  } else if (query.includes("emi") || query.includes("loan")) {
+    openEmiModal();
+  } else if (query.includes("gold") || query.includes("jewellery")) {
+    openGoldModal();
+  } else if (query.includes("calorie") || query.includes("bmr")) {
+    openCalorieModal();
+  } else if (query.includes("inflation")) {
+    openInflationModal();
+  } else if (query.includes("ppf")) {
+    openPpfModal();
+  } else if (query.includes("electricity") || query.includes("power")) {
+    openElectricityModal();
+  } else if (query.includes("fuel") || query.includes("mileage")) {
+    openFuelModal();
+  } else if (query.includes("word") || query.includes("cheque")) {
+    openNumToWordsModal();
+  } else if (query.includes("salary") || query.includes("ctc")) {
+    openSalaryModal();
+  } else if (query.includes("bill") || query.includes("tip")) {
+    openBillSplitModal();
+  } else if (query.includes("gst")) {
+    openGstModal();
+  } else if (query.includes("sip")) {
+    openSipModal();
+  } else if (query.includes("interest")) {
+    openInterestModal();
+  } else if (query.includes("fd") || query.includes("rd")) {
+    openFdModal();
+  } else if (query.includes("land") || query.includes("bigha") || query.includes("katha")) {
+    openLandModal();
+  } else if (query.includes("life") || query.includes("hours")) {
+    openAgeDetailedModal();
+  } else if (query.includes("eligibility")) {
+    openEligibilityModal();
+  } else if (query.includes("age") || query.includes("dob")) {
+    openAgeModal();
+  } else if (query.includes("marks") || query.includes("cgpa") || query.includes("percentage")) {
+    openMarksModal();
+  } else if (query.includes("grade") || query.includes("average")) {
+    openGradeModal();
+  } else if (query.includes("water")) {
+    openWaterModal();
+  } else if (query.includes("discount") || query.includes("sale")) {
+    openDiscountModal();
+  } else if (query.includes("date") || query.includes("days")) {
+    openDateDiffModal();
   } else {
-    // 2. Fallback: Type voice input into the search bar and filter automatically
+    // Fallback: Type voice input into the search bar and filter automatically
     const searchInput = document.getElementById("toolSearchInput");
     if (searchInput) {
       searchInput.value = transcript;
-      if (typeof filterToolsBySearch === "function") {
-        filterToolsBySearch();
-      }
+      filterToolsBySearch();
     }
   }
 }
@@ -2503,116 +2605,37 @@ function startVoice() {
   }
 
   const recognition = new SpeechRecognition();
-  recognition.lang = 'en-US'; // Or 'bn-IN' / 'en-IN' as per preference
+  recognition.lang = 'en-US';
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
 
   const statusEl = document.getElementById("voice-status");
 
-  // Recognition started
   recognition.onstart = function() {
-    if (statusEl) {
-      statusEl.innerText = "Listening...";
-    }
+    if (statusEl) statusEl.innerText = "Listening...";
   };
 
-  // Recognition error
-  recognition.onerror = function(event) {
+  recognition.onerror = function() {
     if (statusEl) {
       statusEl.innerText = "Could not hear, try again";
       setTimeout(() => { statusEl.innerText = ""; }, 3000);
     }
   };
 
-  // Recognition finished / stopped
   recognition.onend = function() {
-    // Automatically clear status tooltip after a short delay
     setTimeout(() => {
       if (statusEl) statusEl.innerText = "";
     }, 2500);
   };
 
-  // Result received
   recognition.onresult = function(event) {
     const transcript = event.results[0][0].transcript;
-    
-    if (statusEl) {
-      statusEl.innerText = `"${transcript}"`;
-    }
-
-    // Trigger tool click or filter automatically
+    if (statusEl) statusEl.innerText = `"${transcript}"`;
     executeVoiceCommand(transcript);
   };
 
   recognition.start();
 }
-</script>
-  <script>
-    function lockPageScroll() {
-      document.body.style.overflow = 'hidden';
-    }
-
-    function unlockPageScroll() {
-      document.body.style.overflow = '';
-    }
-
-    function showModal(id) {
-      const el = document.getElementById(id);
-      if (el) {
-        lockPageScroll();
-        el.style.display = 'flex';
-      }
-    }
-
-    function hideModal(id) {
-      const el = document.getElementById(id);
-      if (el) {
-        unlockPageScroll();
-        el.style.display = 'none';
-      }
-    }
-
-    function filterToolsBySearch() {
-      const q = (document.getElementById('toolSearchInput')?.value || '').toLowerCase();
-      const cards = document.querySelectorAll('.tool-card');
-      cards.forEach(card => {
-        const text = card.innerText.toLowerCase();
-        card.style.display = text.includes(q) ? 'flex' : 'none';
-      });
-    }
-
-    /* =========================================================
-       Automatic Welcome Voice - Speaks ONLY ONCE per visit/session
-       ========================================================= */
-    function announceDateAndTime() {
-      try {
-        if (sessionStorage.getItem('docucraft_voice_announced') === 'true') return;
-        if (!('speechSynthesis' in window)) return;
-
-        const now = new Date();
-        const optionsDate = { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' };
-        const formattedDate = now.toLocaleDateString('en-US', optionsDate);
-        const formattedTime = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true });
-
-        const welcomeMessage = `Welcome to DocuCraft AI. Today is ${formattedDate}, and the current time is ${formattedTime}. Have a productive day!`;
-        const utterance = new SpeechSynthesisUtterance(welcomeMessage);
-        utterance.lang = 'en-US';
-        utterance.rate = 0.95;
-
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utterance);
-        sessionStorage.setItem('docucraft_voice_announced', 'true');
-      } catch (e) {
-        console.warn("Speech synthesis notice:", e);
-      }
-    }
-
-    function triggerFirstInteractionVoice() {
-      if (sessionStorage.getItem('docucraft_voice_announced') !== 'true') {
-        announceDateAndTime();
-      }
-    }
-
     /* =========================================================
        NEW: Daily Return Streak & Retention Counter Logic
        ========================================================= */
