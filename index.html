@@ -3333,36 +3333,66 @@ function calculateSciResult() {
       const summary = document.getElementById('resumeSummary').value.trim() || '';
       const skills = document.getElementById('resumeSkills').value.trim() || '';
 
+      function escapeResumeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, function (ch) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[ch];
+      });
+    }
+
+    // Resume Maker A4 PDF & Word Download Logic (XSS-Safe)
+    function generateResumeA4(type) {
+      const rawName = document.getElementById('resumeName').value.trim() || 'My Resume';
+      const safeName = escapeResumeHtml(rawName);
+      const safeEmail = escapeResumeHtml(document.getElementById('resumeEmail').value.trim());
+      const safePhone = escapeResumeHtml(document.getElementById('resumePhone').value.trim());
+      const safeAddress = escapeResumeHtml(document.getElementById('resumeAddress').value.trim());
+      const safeSummary = escapeResumeHtml(document.getElementById('resumeSummary').value.trim());
+      const safeSkills = escapeResumeHtml(document.getElementById('resumeSkills').value.trim());
+
       const resumeHtml = `
         <div style="font-family: Arial, sans-serif; color: #111827; padding: 30px; line-height: 1.6; max-width: 750px; margin: auto;">
-          <h1 style="margin: 0 0 6px 0; color: #1d4ed8; font-size: 26px; border-bottom: 2px solid #1d4ed8; padding-bottom: 8px;">${name}</h1>
+          <h1 style="margin: 0 0 6px 0; color: #1d4ed8; font-size: 26px; border-bottom: 2px solid #1d4ed8; padding-bottom: 8px;">${safeName}</h1>
           <p style="margin: 0 0 18px 0; font-size: 13px; color: #374151;">
-            ${email ? 'Email: ' + email + ' &nbsp;|&nbsp; ' : ''}
-            ${phone ? 'Phone: ' + phone + ' &nbsp;|&nbsp; ' : ''}
-            ${address ? 'Location: ' + address : ''}
+            ${safeEmail ? 'Email: ' + safeEmail + ' &nbsp;|&nbsp; ' : ''}
+            ${safePhone ? 'Phone: ' + safePhone + ' &nbsp;|&nbsp; ' : ''}
+            ${safeAddress ? 'Location: ' + safeAddress : ''}
           </p>
-          <h3 style="color: #0f172a; font-size: 16px; margin: 16px 0 6px 0; text-transform: uppercase;">Professional Summary & Experience</h3>
-          <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${summary}</p>
-          <h3 style="color: #0f172a; font-size: 16px; margin: 16px 0 6px 0; text-transform: uppercase;">Education & Skills</h3>
-          <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${skills}</p>
+          <h3 style="color: #0f172a; font-size: 16px; margin: 16px 0 6px 0; text-transform: uppercase;">Professional Summary &amp; Experience</h3>
+          <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${safeSummary}</p>
+          <h3 style="color: #0f172a; font-size: 16px; margin: 16px 0 6px 0; text-transform: uppercase;">Education &amp; Skills</h3>
+          <p style="white-space: pre-line; font-size: 14px; color: #1f2937; margin-top: 0;">${safeSkills}</p>
         </div>
       `;
 
       if (type === 'word') {
-        const docContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>${name} Resume</title></head><body>${resumeHtml}</body></html>`;
+        const docContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>${safeName} Resume</title></head><body>${resumeHtml}</body></html>`;
         const blob = new Blob(['\ufeff', docContent], { type: 'application/msword' });
-        triggerDownload(URL.createObjectURL(blob), `${name.replace(/\s+/g, '_')}_Resume.doc`);
+        triggerDownload(URL.createObjectURL(blob), `${rawName.replace(/\s+/g, '_')}_Resume.doc`);
       } else {
         const printWin = window.open('', '_blank', 'width=800,height=900');
         if (!printWin) {
           alert("Please allow pop-ups in your browser to save as A4 PDF.");
           return;
         }
-        printWin.document.write(`<!DOCTYPE html><html><head><title>${name} - Resume (A4)</title><style>@page { size: A4; margin: 15mm; } body { margin: 0; }</style></head><body>${resumeHtml}<script>window.onload = function(){ window.print(); };<\/script></body></html>`);
+        printWin.document.open();
+        printWin.document.title = `${rawName} - Resume (A4)`;
+
+        const styleEl = printWin.document.createElement('style');
+        styleEl.textContent = '@page { size: A4; margin: 15mm; } body { margin: 0; }';
+        printWin.document.head.appendChild(styleEl);
+
+        printWin.document.body.innerHTML = resumeHtml;
         printWin.document.close();
+        printWin.focus();
+        setTimeout(() => { printWin.print(); }, 250);
       }
     }
-
     // Prescription Maker Logic Added
     function openPrescriptionMakerModal() { showModal('prescriptionMakerModal'); }
     function closePrescriptionMakerModal() { hideModal('prescriptionMakerModal'); }
