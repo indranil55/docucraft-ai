@@ -6317,8 +6317,30 @@ function executeVoiceCommand(transcript) {
   } else if (query.includes("project") || query.includes("deadline") || query.includes("task") || query.includes("প্রজেক্ট")) {
     openAndSpeak("Opening Project Task & Deadline Tracker", "প্রজেক্ট টাস্ক ও ডেডলাইন ট্র্যাকার খুলছি", "प्रोजेक्ट टास्क और डेडलाइन ट्रैकर खोल रहा हूँ", openProjectTrackerModal);
 
-  } else {
-    // 5. Smart Auto-Card Matcher
+ // 5. Audio, Tone, Media & Batch Lab Tools
+  } else if (query.includes("trim") || query.includes("speed") || query.includes("booster") || query.includes("gain")) {
+    openAndSpeak("Opening Audio Trim, Speed & Booster", "অডিও ট্রিম, স্পিড ও বুস্টার খুলছি", "ऑडियो ट्रिम, स्पीड और बूस्टर खोल रहा हूँ", openAudioLabEditModal);
+  } else if (query.includes("dictation") || query.includes("speech notes")) {
+    openAndSpeak("Opening Text To Speech & Speech Notes", "টেক্সট টু স্পিচ ও স্পিচ নোটস খুলছি", "टेक्स्ट टू स्पीच और स्पीच नोट्स खोल रहा हूँ", openSpeechTextAudioModal);
+  } else if (query.includes("tone") || query.includes("wave") || query.includes("noise") || query.includes("sine")) {
+    openAndSpeak("Opening Tone, Wave & Noise Studio", "টোন, ওয়েভ ও নয়েজ স্টুডিও খুলছি", "टोन, वेव और नॉइज़ स्टूडियो खोल रहा हूँ", openWaveNoiseGenModal);
+  } else if (query.includes("media info") || query.includes("codec")) {
+    openAndSpeak("Opening Audio/Video Info & Codec Check", "মিডিয়া ইনফো ও কোডেক চেক খুলছি", "मीडिया इन्फो और कोडेक चेक खोल रहा हूँ", openMediaCodecInfoModal);
+  } else if (query.includes("silence")) {
+    openAndSpeak("Opening Silence Remover", "সাইলেন্স রিমুভার খুলছি", "साइलेंस रिमूवर खोल रहा हूँ", openSilenceRemoverModal);
+  } else if (query.includes("8d") || query.includes("pan")) {
+    openAndSpeak("Opening Audio Reverse & 8D Pan Lab", "অডিও রিভার্স ও ৮ডি প্যান ল্যাব খুলছি", "ऑडियो रिवर्स और 8D पैन लैब खोल रहा हूँ", openAudioReverse8dModal);
+  } else if (query.includes("bpm") || query.includes("tempo") || query.includes("beat")) {
+    openAndSpeak("Opening Audio Tempo Estimator", "অডিও টেম্পো ও বিপিএম এস্টিমেটর খুলছি", "ऑडियो टेम्पो और बीपीएम एस्टिमेटर खोल रहा हूँ", openKeyBpmFinderModal);
+  } else if (query.includes("video to audio") || query.includes("extract audio")) {
+    openAndSpeak("Opening Video To Audio Extractor", "ভিডিও থেকে অডিও এক্সট্র্যাক্টর খুলছি", "वीडियो से ऑडियो एक्सट्रैक्टर खोल रहा हूँ", openVideoToAudioExtractModal);
+  } else if (query.includes("tag") || query.includes("metadata")) {
+    openAndSpeak("Opening Audio Tag & Metadata Sheet", "অডিও ট্যাগ ও মেটাডেটা শিট খুলছি", "ऑडियो टैग और मेटाडेटा शीट खोल रहा हूँ", openAudioTagSheetModal);
+  } else if (query.includes("batch")) {
+    openAndSpeak("Opening Batch Media Task List", "ব্যাচ মিডিয়া টাস্ক লিস্ট খুলছি", "बैच मीडिया टास्क लिस्ट खोल रहा हूँ", openBatchAudioQueueModal);
+    
+} else {
+    // 6. Smart Auto-Card Matcher
     const cards = Array.from(document.querySelectorAll('.tool-card'));
     const matchedCard = cards.find(card => {
       const titleEl = card.querySelector('h3');
@@ -6326,7 +6348,7 @@ function executeVoiceCommand(transcript) {
       const cardText = `${titleEl ? titleEl.innerText : ''} ${descEl ? descEl.innerText : ''}`.toLowerCase();
       return query && cardText.includes(query);
     });
-
+    
      if (matchedCard) {
       const titleName = matchedCard.querySelector('h3')?.innerText.replace(/NEW/gi, '').trim() || transcript;
       openAndSpeak("Opening " + titleName, titleName + " খুলছি", titleName + " खोल रहा हूँ", () => matchedCard.click());
