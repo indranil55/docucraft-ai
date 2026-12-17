@@ -1594,6 +1594,2582 @@ function resetCompilerCode() {
   runCompilerCode();
 }
 </script>
+      <!-- 1. Tool Card (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="generator" onclick="openTimeZoneConverterModal()">
+  <div class="tool-icon" style="background:#e0f2fe; color:#0369a1;"><i class="fa-solid fa-clock"></i></div>
+  <h3>Time Zone &amp; Meeting Converter <span class="badge-new">NEW</span></h3>
+  <p>Convert date and time across time zones offline and copy or download meeting slots.</p>
+  <span class="tool-meta">Convert Time &rarr;</span>
+</div>
+
+<!-- 2. Modal (Add with other .calc-modal blocks) -->
+<div class="calc-modal" id="timeZoneConverterModal" onclick="if(event.target === this) closeTimeZoneConverterModal()">
+  <div class="calc-box" style="max-width:580px;">
+    <button class="calc-close" onclick="closeTimeZoneConverterModal()">&times;</button>
+    <h3><i class="fa-solid fa-clock" style="color:#0369a1;"></i> Time Zone &amp; Meeting Converter</h3>
+
+    <div class="calc-group">
+      <label>Meeting / Event Title (Optional):</label>
+      <input type="text" id="tzMeetingTitle" placeholder="e.g. Client Sync / Team Call">
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Source Date &amp; Time:</label>
+        <input type="datetime-local" id="tzSourceDateTime">
+      </div>
+      <div class="calc-group">
+        <label>From Time Zone:</label>
+        <select id="tzFromZone">
+          <option value="Asia/Kolkata">India Standard Time (IST, UTC+5:30)</option>
+          <option value="UTC">UTC / GMT (UTC+0:00)</option>
+          <option value="America/New_York">US Eastern (EST/EDT)</option>
+          <option value="America/Los_Angeles">US Pacific (PST/PDT)</option>
+          <option value="Europe/London">UK (GMT/BST)</option>
+          <option value="Asia/Dubai">UAE / Dubai (GST, UTC+4:00)</option>
+          <option value="Asia/Singapore">Singapore (SGT, UTC+8:00)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="calc-group">
+      <label>To Time Zone:</label>
+      <select id="tzToZone">
+        <option value="UTC">UTC / GMT (UTC+0:00)</option>
+        <option value="America/New_York">US Eastern (EST/EDT)</option>
+        <option value="America/Los_Angeles">US Pacific (PST/PDT)</option>
+        <option value="Europe/London">UK (GMT/BST)</option>
+        <option value="Asia/Dubai">UAE / Dubai (GST, UTC+4:00)</option>
+        <option value="Asia/Singapore">Singapore (SGT, UTC+8:00)</option>
+        <option value="Asia/Kolkata">India Standard Time (IST, UTC+5:30)</option>
+      </select>
+    </div>
+
+    <button class="calc-btn" onclick="convertTimeZoneSlot()">Convert Meeting Time</button>
+    <textarea id="tzOutputArea" rows="8" style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyTimeZoneOutput()" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Details</button>
+      <button type="button" onclick="downloadTimeZoneTxt()" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Script (Add with other script blocks in index.html) -->
+<script>
+function openTimeZoneConverterModal() {
+  showModal('timeZoneConverterModal');
+  const dtInput = document.getElementById('tzSourceDateTime');
+  if (dtInput && !dtInput.value) {
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    dtInput.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  }
+}
+
+function closeTimeZoneConverterModal() {
+  hideModal('timeZoneConverterModal');
+}
+
+function getZoneOffsetMinutes(dateObj, timeZone) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  }).formatToParts(dateObj);
+
+  const map = {};
+  for (const p of parts) {
+    if (p.type !== 'literal') map[p.type] = Number(p.value);
+  }
+  const hr = map.hour === 24 ? 0 : map.hour;
+  const asUtc = Date.UTC(map.year, map.month - 1, map.day, hr, map.minute, map.second || 0);
+  return (asUtc - dateObj.getTime()) / 60000;
+}
+
+function formatInZone(dateObj, timeZone) {
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone,
+    dateStyle: 'full',
+    timeStyle: 'short'
+  }).format(dateObj);
+}
+
+function convertTimeZoneSlot() {
+  const title = document.getElementById('tzMeetingTitle')?.value.trim() || 'Scheduled Meeting';
+  const rawDt = document.getElementById('tzSourceDateTime')?.value;
+  const fromZone = document.getElementById('tzFromZone')?.value || 'Asia/Kolkata';
+  const toZone = document.getElementById('tzToZone')?.value || 'UTC';
+  const out = document.getElementById('tzOutputArea');
+  if (!out) return;
+
+  if (!rawDt) {
+    out.value = 'Please select a valid date and time.';
+    return;
+  }
+
+  const [datePart, timePart] = rawDt.split('T');
+  const [y, m, d] = datePart.split('-').map(Number);
+  const [hh, mm] = timePart.split(':').map(Number);
+
+  const naiveUtcMillis = Date.UTC(y, m - 1, d, hh, mm, 0);
+  const firstGuess = new Date(naiveUtcMillis);
+  const offsetFrom = getZoneOffsetMinutes(firstGuess, fromZone);
+  const actualUtcDate = new Date(naiveUtcMillis - offsetFrom * 60000);
+  const offsetTo = getZoneOffsetMinutes(actualUtcDate, toZone);
+  const diffHours = ((offsetTo - offsetFrom) / 60).toFixed(1).replace(/\.0$/, '');
+  const sign = Number(diffHours) >= 0 ? '+' : '';
+
+  out.value = [
+    '================ MEETING TIME CONVERSION ================',
+    `Event      : ${title}`,
+    `From Zone  : ${fromZone}`,
+    `Source Time: ${formatInZone(actualUtcDate, fromZone)}`,
+    `To Zone    : ${toZone}`,
+    `Target Time: ${formatInZone(actualUtcDate, toZone)}`,
+    `Difference : ${sign}${diffHours} hrs`,
+    '========================================================'
+  ].join('\n');
+}
+
+function copyTimeZoneOutput() {
+  const area = document.getElementById('tzOutputArea');
+  if (!area || !area.value.trim()) convertTimeZoneSlot();
+  navigator.clipboard.writeText(area.value);
+  alert('Meeting time details copied!');
+}
+
+function downloadTimeZoneTxt() {
+  const area = document.getElementById('tzOutputArea');
+  if (!area || !area.value.trim()) convertTimeZoneSlot();
+  const blob = new Blob([area.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Meeting_Time_Slot.txt');
+}
+</script>
+      <!-- 1. Tool Cards (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="generator" onclick="openReadingDensityModal()">
+  <div class="tool-icon" style="background:#e0e7ff; color:#4338ca;"><i class="fa-solid fa-book-open-reader"></i></div>
+  <h3>Reading Time &amp; Word Density <span class="badge-new">NEW</span></h3>
+  <p>Estimate reading time, count words/sentences, and check top keyword density offline.</p>
+  <span class="tool-meta">Analyze Text &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="finance" onclick="openExpenseSplitModal()">
+  <div class="tool-icon" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-wallet"></i></div>
+  <h3>Daily Expense &amp; Budget Split <span class="badge-new">NEW</span></h3>
+  <p>Track daily expenses, calculate per-person split, and check remaining budget locally.</p>
+  <span class="tool-meta">Track &amp; Split &rarr;</span>
+</div>
+
+<!-- 2. Modals (Add with other .calc-modal blocks) -->
+<div class="calc-modal" id="readingDensityModal" onclick="if(event.target === this) closeReadingDensityModal()">
+  <div class="calc-box" style="max-width:580px;">
+    <button class="calc-close" onclick="closeReadingDensityModal()">&times;</button>
+    <h3><i class="fa-solid fa-book-open-reader" style="color:#4338ca;"></i> Reading Time &amp; Word Density</h3>
+
+    <div class="calc-group">
+      <label>Paste Article / Text:</label>
+      <textarea id="rdInputText" rows="6" placeholder="Paste or type your content here to analyze..."></textarea>
+    </div>
+
+    <div class="calc-group">
+      <label>Reading Speed (Words Per Minute):</label>
+      <input type="number" id="rdWpmInput" value="200" min="50" max="1000">
+    </div>
+
+    <button class="calc-btn" onclick="runReadingDensityCheck()">Analyze Text</button>
+    <textarea id="rdOutputArea" rows="9" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyReadingDensityOutput()" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Report</button>
+      <button type="button" onclick="downloadReadingDensityTxt()" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<div class="calc-modal" id="expenseSplitModal" onclick="if(event.target === this) closeExpenseSplitModal()">
+  <div class="calc-box" style="max-width:580px;">
+    <button class="calc-close" onclick="closeExpenseSplitModal()">&times;</button>
+    <h3><i class="fa-solid fa-wallet" style="color:#15803d;"></i> Daily Expense &amp; Budget Split</h3>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Total Budget (₹, Optional):</label>
+        <input type="number" id="esBudgetInput" placeholder="e.g. 2000">
+      </div>
+      <div class="calc-group">
+        <label>Split Between (People):</label>
+        <input type="number" id="esPeopleInput" value="1" min="1">
+      </div>
+    </div>
+
+    <div class="calc-group">
+      <label>Expense Items (one per line, format: <code>Item Name - Amount</code>):</label>
+      <textarea id="esItemsInput" rows="5" placeholder="Tea &amp; Snacks - 120&#10;Auto Fare - 80&#10;Lunch - 350"></textarea>
+    </div>
+
+    <button class="calc-btn" onclick="calculateExpenseSplit()">Calculate &amp; Split</button>
+    <textarea id="esOutputArea" rows="9" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyExpenseSplitOutput()" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Summary</button>
+      <button type="button" onclick="downloadExpenseSplitTxt()" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Script (Add with other script blocks in index.html) -->
+<script>
+function openReadingDensityModal() { showModal('readingDensityModal'); }
+function closeReadingDensityModal() { hideModal('readingDensityModal'); }
+function openExpenseSplitModal() { showModal('expenseSplitModal'); }
+function closeExpenseSplitModal() { hideModal('expenseSplitModal'); }
+
+function runReadingDensityCheck() {
+  const raw = (document.getElementById('rdInputText')?.value || '').trim();
+  const wpm = Math.max(50, Number(document.getElementById('rdWpmInput')?.value) || 200);
+  const out = document.getElementById('rdOutputArea');
+  if (!out) return;
+
+  if (!raw) {
+    out.value = 'Please paste or type some text to analyze.';
+    return;
+  }
+
+  const words = raw.split(/\s+/).filter(Boolean);
+  const wordCount = words.length;
+  const charCount = raw.length;
+  const charNoSpace = raw.replace(/\s+/g, '').length;
+  const sentences = raw.split(/[.!?।]+/).map(s => s.trim()).filter(Boolean).length || 1;
+  const totalSeconds = Math.ceil((wordCount / wpm) * 60);
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+
+  const stopWords = new Set(['the','and','for','that','this','with','are','was','were','from','have','has','not','but','you','your','can','will','one','all','ও','এবং','আর','করে','হয়','না','এই','সেই']);
+  const freq = {};
+  for (const w of words) {
+    const clean = w.toLowerCase().replace(/^[^a-z0-9\u0980-\u09FF]+|[^a-z0-9\u0980-\u09FF]+$/gi, '');
+    if (clean.length < 2 || stopWords.has(clean)) continue;
+    freq[clean] = (freq[clean] || 0) + 1;
+  }
+
+  const topWords = Object.entries(freq)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([word, count], idx) => `${idx + 1}. ${word} — ${count} (${((count / wordCount) * 100).toFixed(1)}%)`);
+
+  out.value = [
+    '========== READING TIME & WORD DENSITY ==========',
+    `Words            : ${wordCount}`,
+    `Characters       : ${charCount} (No spaces: ${charNoSpace})`,
+    `Sentences        : ${sentences}`,
+    `Est. Reading Time: ${mins} min ${secs} sec (at ${wpm} WPM)`,
+    '-------------------------------------------------',
+    'Top Keywords / Word Density:',
+    ...(topWords.length ? topWords : ['(Not enough repeated keywords found)']),
+    '================================================='
+  ].join('\n');
+}
+
+function copyReadingDensityOutput() {
+  const area = document.getElementById('rdOutputArea');
+  if (!area || !area.value.trim()) runReadingDensityCheck();
+  navigator.clipboard.writeText(area.value);
+  alert('Text analysis report copied!');
+}
+
+function downloadReadingDensityTxt() {
+  const area = document.getElementById('rdOutputArea');
+  if (!area || !area.value.trim()) runReadingDensityCheck();
+  const blob = new Blob([area.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Reading_Time_Density_Report.txt');
+}
+
+function calculateExpenseSplit() {
+  const budgetVal = document.getElementById('esBudgetInput')?.value.trim();
+  const budget = budgetVal ? Number(budgetVal) : null;
+  const people = Math.max(1, parseInt(document.getElementById('esPeopleInput')?.value, 10) || 1);
+  const rawLines = (document.getElementById('esItemsInput')?.value || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const out = document.getElementById('esOutputArea');
+  if (!out) return;
+
+  if (!rawLines.length) {
+    out.value = 'Please add at least one expense item (e.g. Lunch - 250).';
+    return;
+  }
+
+  let total = 0;
+  const parsedItems = [];
+
+  for (const line of rawLines) {
+    const match = line.match(/^(.*?)[-:=,\s]+(\d+(?:\.\d+)?)$/);
+    if (match) {
+      const label = match[1].trim() || 'Item';
+      const amt = Number(match[2]);
+      total += amt;
+      parsedItems.push(`- ${label}: Rs. ${amt.toFixed(2)}`);
+    } else {
+      parsedItems.push(`- ${line} (amount not detected)`);
+    }
+  }
+
+  const perPerson = total / people;
+  const budgetLine = budget !== null
+    ? `Budget           : Rs. ${budget.toFixed(2)}\nRemaining/Over   : Rs. ${(budget - total).toFixed(2)} (${budget >= total ? 'Remaining' : 'Over Budget'})`
+    : 'Budget           : Not set';
+
+  out.value = [
+    '========== DAILY EXPENSE & BUDGET SPLIT ==========',
+    `Date             : ${new Date().toLocaleDateString('en-IN')}`,
+    ...parsedItems,
+    '--------------------------------------------------',
+    `Total Expense    : Rs. ${total.toFixed(2)}`,
+    `Split Between    : ${people} person(s)`,
+    `Per Person Share : Rs. ${perPerson.toFixed(2)}`,
+    budgetLine,
+    '=================================================='
+  ].join('\n');
+}
+
+function copyExpenseSplitOutput() {
+  const area = document.getElementById('esOutputArea');
+  if (!area || !area.value.trim()) calculateExpenseSplit();
+  navigator.clipboard.writeText(area.value);
+  alert('Expense summary copied!');
+}
+
+function downloadExpenseSplitTxt() {
+  const area = document.getElementById('esOutputArea');
+  if (!area || !area.value.trim()) calculateExpenseSplit();
+  const blob = new Blob([area.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Daily_Expense_Split.txt');
+}
+</script>
+      <!-- 1. Tool Cards (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="generator" onclick="openRegexTesterModal()">
+  <div class="tool-icon" style="background:#ede9fe; color:#6d28d9;"><i class="fa-solid fa-asterisk"></i></div>
+  <h3>Regex Tester <span class="badge-new">NEW</span></h3>
+  <p>Test regular expressions against sample text offline, inspect matches, and export results.</p>
+  <span class="tool-meta">Test Regex &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="organize" onclick="openHabitStreakModal()">
+  <div class="tool-icon" style="background:#fef3c7; color:#b45309;"><i class="fa-solid fa-fire"></i></div>
+  <h3>Habit &amp; Daily Streak Counter <span class="badge-new">NEW</span></h3>
+  <p>Track daily habits, mark today's check-in, and keep current and best streaks locally.</p>
+  <span class="tool-meta">Track Streak &rarr;</span>
+</div>
+
+<!-- 2. Modals (Add with other .calc-modal blocks) -->
+<div class="calc-modal" id="regexTesterModal" onclick="if(event.target === this) closeRegexTesterModal()">
+  <div class="calc-box" style="max-width:600px;">
+    <button class="calc-close" onclick="closeRegexTesterModal()">&times;</button>
+    <h3><i class="fa-solid fa-asterisk" style="color:#6d28d9;"></i> Regex Tester</h3>
+
+    <div style="display:grid; grid-template-columns:2fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Regular Expression Pattern:</label>
+        <input type="text" id="rxPatternInput" placeholder="e.g. [A-Z]{5}[0-9]{4}[A-Z]">
+      </div>
+      <div class="calc-group">
+        <label>Flags:</label>
+        <input type="text" id="rxFlagsInput" value="gi" placeholder="e.g. gi">
+      </div>
+    </div>
+
+    <div class="calc-group">
+      <label>Test Text:</label>
+      <textarea id="rxTestText" rows="5" placeholder="Paste or type text here to test pattern matches..."></textarea>
+    </div>
+
+    <button class="calc-btn" onclick="runRegexMatchTest()">Run Regex Test</button>
+    <textarea id="rxOutputArea" rows="8" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyRegexOutput()" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Matches</button>
+      <button type="button" onclick="downloadRegexTxt()" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<div class="calc-modal" id="habitStreakModal" onclick="if(event.target === this) closeHabitStreakModal()">
+  <div class="calc-box" style="max-width:580px;">
+    <button class="calc-close" onclick="closeHabitStreakModal()">&times;</button>
+    <h3><i class="fa-solid fa-fire" style="color:#b45309;"></i> Habit &amp; Daily Streak Counter</h3>
+
+    <div class="calc-group">
+      <label>Habit Name:</label>
+      <input type="text" id="hsHabitName" placeholder="e.g. Daily Coding / Morning Walk">
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Current Streak (Days):</label>
+        <input type="number" id="hsCurrentStreak" value="0" min="0">
+      </div>
+      <div class="calc-group">
+        <label>Best Streak (Days):</label>
+        <input type="number" id="hsBestStreak" value="0" min="0">
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button type="button" class="calc-btn" onclick="checkInHabitToday()" style="margin-top:0;">Check In Today (+1)</button>
+      <button type="button" class="calc-btn" onclick="resetHabitStreak()" style="margin-top:0; background:#dc2626;">Reset Current</button>
+    </div>
+
+    <textarea id="hsOutputArea" rows="7" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyHabitSummary()" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Status</button>
+      <button type="button" onclick="downloadHabitTxt()" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Script (Add with other script blocks in index.html) -->
+<script>
+const HS_STORAGE_KEY = 'docucraft_habit_streak_v1';
+
+function openRegexTesterModal() { showModal('regexTesterModal'); }
+function closeRegexTesterModal() { hideModal('regexTesterModal'); }
+
+function openHabitStreakModal() {
+  showModal('habitStreakModal');
+  loadHabitStreakState();
+}
+function closeHabitStreakModal() { hideModal('habitStreakModal'); }
+
+function runRegexMatchTest() {
+  const patternStr = document.getElementById('rxPatternInput')?.value || '';
+  const flagsRaw = (document.getElementById('rxFlagsInput')?.value || '').trim();
+  const text = document.getElementById('rxTestText')?.value || '';
+  const out = document.getElementById('rxOutputArea');
+  if (!out) return;
+
+  if (!patternStr) {
+    out.value = 'Please enter a regular expression pattern.';
+    return;
+  }
+
+  try {
+    const safeFlags = flagsRaw.includes('g') ? flagsRaw : flagsRaw + 'g';
+    const regex = new RegExp(patternStr, safeFlags);
+    const matches = [...text.matchAll(regex)];
+
+    const lines = [
+      '================ REGEX TEST REPORT ================',
+      `Pattern      : /${patternStr}/${safeFlags}`,
+      `Total Matches: ${matches.length}`,
+      '---------------------------------------------------',
+      ...(matches.length
+        ? matches.slice(0, 30).map((m, idx) => `${idx + 1}. "${m[0]}" at index ${m.index}`)
+        : ['No matches found in test text.']),
+      '==================================================='
+    ];
+    out.value = lines.join('\n');
+  } catch (err) {
+    out.value = `Invalid Regular Expression:\n${err.message}`;
+  }
+}
+
+function copyRegexOutput() {
+  const area = document.getElementById('rxOutputArea');
+  if (!area || !area.value.trim()) runRegexMatchTest();
+  navigator.clipboard.writeText(area.value);
+  alert('Regex test result copied!');
+}
+
+function downloadRegexTxt() {
+  const area = document.getElementById('rxOutputArea');
+  if (!area || !area.value.trim()) runRegexMatchTest();
+  const blob = new Blob([area.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Regex_Test_Report.txt');
+}
+
+function getTodayIsoDate() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function renderHabitSummary(state) {
+  const out = document.getElementById('hsOutputArea');
+  if (!out) return;
+  out.value = [
+    '============ HABIT & DAILY STREAK ============',
+    `Habit          : ${state.name || 'Unnamed Habit'}`,
+    `Current Streak : ${state.current} day(s)`,
+    `Best Streak    : ${state.best} day(s)`,
+    `Last Check-In  : ${state.lastCheckIn || 'Not yet checked in'}`,
+    `Status Today   : ${state.lastCheckIn === getTodayIsoDate() ? 'Completed today' : 'Pending today'}`,
+    '=============================================='
+  ].join('\n');
+}
+
+function saveHabitStreakState(state) {
+  try { localStorage.setItem(HS_STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function loadHabitStreakState() {
+  let state = { name: 'Daily Practice', current: 0, best: 0, lastCheckIn: '' };
+  try {
+    const saved = JSON.parse(localStorage.getItem(HS_STORAGE_KEY) || 'null');
+    if (saved && typeof saved === 'object') state = { ...state, ...saved };
+  } catch (e) {}
+
+  const nameEl = document.getElementById('hsHabitName');
+  const curEl = document.getElementById('hsCurrentStreak');
+  const bestEl = document.getElementById('hsBestStreak');
+  if (nameEl) nameEl.value = state.name;
+  if (curEl) curEl.value = state.current;
+  if (bestEl) bestEl.value = state.best;
+  renderHabitSummary(state);
+}
+
+function checkInHabitToday() {
+  const today = getTodayIsoDate();
+  let state = { name: 'Daily Practice', current: 0, best: 0, lastCheckIn: '' };
+  try {
+    const saved = JSON.parse(localStorage.getItem(HS_STORAGE_KEY) || 'null');
+    if (saved && typeof saved === 'object') state = { ...state, ...saved };
+  } catch (e) {}
+
+  state.name = (document.getElementById('hsHabitName')?.value || '').trim() || 'Daily Practice';
+  state.current = Math.max(0, parseInt(document.getElementById('hsCurrentStreak')?.value, 10) || 0);
+  state.best = Math.max(0, parseInt(document.getElementById('hsBestStreak')?.value, 10) || 0);
+
+  if (state.lastCheckIn === today) {
+    alert('Already checked in for today!');
+  } else {
+    state.current += 1;
+    if (state.current > state.best) state.best = state.current;
+    state.lastCheckIn = today;
+  }
+
+  document.getElementById('hsCurrentStreak').value = state.current;
+  document.getElementById('hsBestStreak').value = state.best;
+  saveHabitStreakState(state);
+  renderHabitSummary(state);
+}
+
+function resetHabitStreak() {
+  const name = (document.getElementById('hsHabitName')?.value || '').trim() || 'Daily Practice';
+  const best = Math.max(0, parseInt(document.getElementById('hsBestStreak')?.value, 10) || 0);
+  const state = { name, current: 0, best, lastCheckIn: '' };
+  document.getElementById('hsCurrentStreak').value = 0;
+  saveHabitStreakState(state);
+  renderHabitSummary(state);
+}
+
+function copyHabitSummary() {
+  const area = document.getElementById('hsOutputArea');
+  if (!area || !area.value.trim()) loadHabitStreakState();
+  navigator.clipboard.writeText(area.value);
+  alert('Habit streak status copied!');
+}
+
+function downloadHabitTxt() {
+  const area = document.getElementById('hsOutputArea');
+  if (!area || !area.value.trim()) loadHabitStreakState();
+  const blob = new Blob([area.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Habit_Streak_Status.txt');
+}
+</script>
+      <!-- 1. Tool Card (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="generator" onclick="openEncodingTranslatorModal()">
+  <div class="tool-icon" style="background:#e0f2fe; color:#0284c7;"><i class="fa-solid fa-code-compare"></i></div>
+  <h3>Morse / Binary / Hex Translator <span class="badge-new">NEW</span></h3>
+  <p>Convert text into Morse code, binary, or hexadecimal offline and copy or download as text.</p>
+  <span class="tool-meta">Translate Text &rarr;</span>
+</div>
+
+<!-- 2. Modal (Add with other .calc-modal blocks) -->
+<div class="calc-modal" id="encodingTranslatorModal" onclick="if(event.target === this) closeEncodingTranslatorModal()">
+  <div class="calc-box" style="max-width:580px;">
+    <button class="calc-close" onclick="closeEncodingTranslatorModal()">&times;</button>
+    <h3><i class="fa-solid fa-code-compare" style="color:#0284c7;"></i> Morse / Binary / Hex Translator</h3>
+
+    <div class="calc-group">
+      <label>Target Format:</label>
+      <select id="etFormatSelect">
+        <option value="morse">Morse Code (Letters, Numbers &amp; Punctuation)</option>
+        <option value="binary">Binary (UTF-8 Bytes)</option>
+        <option value="hex">Hexadecimal (UTF-8 Bytes)</option>
+      </select>
+    </div>
+
+    <div class="calc-group">
+      <label>Input Text:</label>
+      <textarea id="etInputText" rows="5" placeholder="Type text here to convert into Morse, Binary, or Hex..."></textarea>
+    </div>
+
+    <button class="calc-btn" onclick="runEncodingTranslation()">Convert Text</button>
+    <textarea id="etOutputArea" rows="7" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyEncodingOutput()" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Result</button>
+      <button type="button" onclick="downloadEncodingTxt()" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Script (Add with other script blocks in index.html) -->
+<script>
+const MORSE_MAP = {
+  A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.',
+  G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..',
+  M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.',
+  S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-',
+  Y: '-.--', Z: '--..',
+  '0': '-----', '1': '.----', '2': '..---', '3': '...--', '4': '....-',
+  '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.',
+  '.': '.-.-.-', ',': '--..--', '?': '..--..', "'": '.----.',
+  '!': '-.-.--', '/': '-..-.', '(': '-.--.', ')': '-.--.-',
+  '&': '.-...', ':': '---...', ';': '-.-.-.', '=': '-...-',
+  '+': '.-.-.', '-': '-....-', '_': '..--.-', '"': '.-..-.',
+  '$': '...-..-', '@': '.--.-.'
+};
+
+function openEncodingTranslatorModal() { showModal('encodingTranslatorModal'); }
+function closeEncodingTranslatorModal() { hideModal('encodingTranslatorModal'); }
+
+function textToMorse(str) {
+  const lines = str.split(/\r?\n/);
+  return lines.map(line => {
+    const words = line.trim().split(/\s+/).filter(Boolean);
+    return words.map(word =>
+      [...word.toUpperCase()].map(ch => MORSE_MAP[ch] || `[${ch}]`).join(' ')
+    ).join('  /  ');
+  }).join('\n');
+}
+
+function textToBinary(str) {
+  const bytes = new TextEncoder().encode(str);
+  return [...bytes].map(b => b.toString(2).padStart(8, '0')).join(' ');
+}
+
+function textToHex(str) {
+  const bytes = new TextEncoder().encode(str);
+  return [...bytes].map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+}
+
+function runEncodingTranslation() {
+  const fmt = document.getElementById('etFormatSelect')?.value || 'morse';
+  const input = document.getElementById('etInputText')?.value || '';
+  const out = document.getElementById('etOutputArea');
+  if (!out) return;
+
+  if (!input.trim()) {
+    out.value = 'Please enter some text to convert.';
+    return;
+  }
+
+  let result = '';
+  let label = '';
+
+  if (fmt === 'binary') {
+    label = 'BINARY (UTF-8)';
+    result = textToBinary(input);
+  } else if (fmt === 'hex') {
+    label = 'HEXADECIMAL (UTF-8)';
+    result = textToHex(input);
+  } else {
+    label = 'MORSE CODE';
+    result = textToMorse(input);
+  }
+
+  out.value = [
+    `================ ${label} ================`,
+    result,
+    '================================================='
+  ].join('\n');
+}
+
+function copyEncodingOutput() {
+  const area = document.getElementById('etOutputArea');
+  if (!area || !area.value.trim()) runEncodingTranslation();
+  navigator.clipboard.writeText(area.value);
+  alert('Converted output copied!');
+}
+
+function downloadEncodingTxt() {
+  const area = document.getElementById('etOutputArea');
+  if (!area || !area.value.trim()) runEncodingTranslation();
+  const blob = new Blob([area.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Encoded_Text_Output.txt');
+}
+</script>
+      <!-- 1. Tool Cards (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="generator" onclick="openDocCleanerModal()">
+  <div class="tool-icon" style="background:#f3e8ff; color:#7e22ce;"><i class="fa-solid fa-broom"></i></div>
+  <h3>Doc / Note Formatter &amp; Cleaner <span class="badge-new">NEW</span></h3>
+  <p>Remove extra blank lines, trim spaces, and normalize messy bullets in copied text.</p>
+  <span class="tool-meta">Clean Text &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="organize" onclick="openShortcutCheatSheetModal()">
+  <div class="tool-icon" style="background:#e0f2fe; color:#0369a1;"><i class="fa-solid fa-keyboard"></i></div>
+  <h3>Keyboard Shortcut Cheat Sheet <span class="badge-new">NEW</span></h3>
+  <p>Search essential Windows, MS Word, and browser shortcuts quickly offline.</p>
+  <span class="tool-meta">View Shortcuts &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="generator" onclick="openTextTableConverterModal()">
+  <div class="tool-icon" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-table"></i></div>
+  <h3>Text Table / CSV / Pipe Converter <span class="badge-new">NEW</span></h3>
+  <p>Convert comma, tab, or pipe-separated data into neat aligned columns or tables.</p>
+  <span class="tool-meta">Format Table &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="organize" onclick="openFolderBuilderModal()">
+  <div class="tool-icon" style="background:#fef3c7; color:#b45309;"><i class="fa-solid fa-folder-tree"></i></div>
+  <h3>File &amp; Folder Structure Builder <span class="badge-new">NEW</span></h3>
+  <p>Build clean project folder trees and file naming lists to copy or save as text.</p>
+  <span class="tool-meta">Build Tree &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="organize" onclick="openQuickScratchpadModal()">
+  <div class="tool-icon" style="background:#fce7f3; color:#be185d;"><i class="fa-solid fa-note-sticky"></i></div>
+  <h3>Quick Note &amp; Scratchpad <span class="badge-new">NEW</span></h3>
+  <p>Auto-saving scratchpad for temporary notes, links, and points with .txt export.</p>
+  <span class="tool-meta">Open Notes &rarr;</span>
+</div>
+
+<!-- 2. Modals (Add with other .calc-modal blocks) -->
+
+<!-- Doc / Note Formatter & Cleaner Modal -->
+<div class="calc-modal" id="docCleanerModal" onclick="if(event.target === this) closeDocCleanerModal()">
+  <div class="calc-box" style="max-width:600px;">
+    <button class="calc-close" onclick="closeDocCleanerModal()">&times;</button>
+    <h3><i class="fa-solid fa-broom" style="color:#7e22ce;"></i> Document / Note Formatter &amp; Cleaner</h3>
+
+    <div class="calc-group">
+      <label>Paste Raw / Messy Text:</label>
+      <textarea id="dcInputText" rows="6" placeholder="Paste text with extra spaces, blank lines, or mixed bullets (*, •, -) ..."></textarea>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:10px; font-size:13px;">
+      <label><input type="checkbox" id="dcTrimSpaces" checked> Trim Extra Spaces</label>
+      <label><input type="checkbox" id="dcRemoveBlanks" checked> Remove Extra Blank Lines</label>
+      <label><input type="checkbox" id="dcFixBullets" checked> Fix Bullets to "- "</label>
+    </div>
+
+    <button class="calc-btn" onclick="cleanDocumentText()">Clean &amp; Format Text</button>
+    <textarea id="dcOutputArea" rows="6" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyTextAreaOutput('dcOutputArea', 'Cleaned text copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Cleaned</button>
+      <button type="button" onclick="downloadTextAreaFile('dcOutputArea', 'Cleaned_Document.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Keyboard Shortcut Cheat Sheet Modal -->
+<div class="calc-modal" id="shortcutCheatSheetModal" onclick="if(event.target === this) closeShortcutCheatSheetModal()">
+  <div class="calc-box" style="max-width:640px;">
+    <button class="calc-close" onclick="closeShortcutCheatSheetModal()">&times;</button>
+    <h3><i class="fa-solid fa-keyboard" style="color:#0369a1;"></i> Keyboard Shortcut Cheat Sheet</h3>
+
+    <div style="display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-bottom:10px;">
+      <input type="text" id="ksSearchInput" placeholder="Search (e.g. copy, save, tab, bold, undo)..." oninput="renderShortcutsList()" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
+      <select id="ksCategorySelect" onchange="renderShortcutsList()" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
+        <option value="all">All Categories</option>
+        <option value="Windows">Windows</option>
+        <option value="MS Word">MS Word</option>
+        <option value="Browser">Browser</option>
+      </select>
+    </div>
+
+    <div id="ksListContainer" style="max-height:300px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:8px; background:#f8fafc; font-size:13px;"></div>
+  </div>
+</div>
+
+<!-- Text Table / CSV / Pipe Converter Modal -->
+<div class="calc-modal" id="textTableConverterModal" onclick="if(event.target === this) closeTextTableConverterModal()">
+  <div class="calc-box" style="max-width:640px;">
+    <button class="calc-close" onclick="closeTextTableConverterModal()">&times;</button>
+    <h3><i class="fa-solid fa-table" style="color:#15803d;"></i> Text Table / CSV / Pipe Converter</h3>
+
+    <div class="calc-group">
+      <label>Input Delimiter:</label>
+      <select id="ttcDelimiter">
+        <option value=",">Comma (CSV: ,)</option>
+        <option value="|">Pipe (|)</option>
+        <option value="tab">Tab (Copied from Excel/Sheets)</option>
+      </select>
+    </div>
+
+    <div class="calc-group">
+      <label>Raw Data (First line = Header):</label>
+      <textarea id="ttcInputData" rows="5" placeholder="Name, Role, City&#10;Amit, Developer, Kolkata&#10;Riya, Designer, Bardhaman"></textarea>
+    </div>
+
+    <button class="calc-btn" onclick="convertTextToTable()">Format as Aligned Table</button>
+    <textarea id="ttcOutputArea" rows="7" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12px; white-space:pre; overflow-x:auto; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyTextAreaOutput('ttcOutputArea', 'Formatted table copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Table</button>
+      <button type="button" onclick="downloadTextAreaFile('ttcOutputArea', 'Formatted_Table.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- File Name & Folder Structure Builder Modal -->
+<div class="calc-modal" id="folderBuilderModal" onclick="if(event.target === this) closeFolderBuilderModal()">
+  <div class="calc-box" style="max-width:600px;">
+    <button class="calc-close" onclick="closeFolderBuilderModal()">&times;</button>
+    <h3><i class="fa-solid fa-folder-tree" style="color:#b45309;"></i> File Name &amp; Folder Structure Builder</h3>
+
+    <div class="calc-group">
+      <label>Root Folder / Project Name:</label>
+      <input type="text" id="fbRootName" value="My-Project" placeholder="e.g. DocuCraft-AI">
+    </div>
+
+    <div class="calc-group">
+      <label>Paths (one per line, e.g. <code>assets/css/style.css</code>):</label>
+      <textarea id="fbPathsInput" rows="5" placeholder="index.html&#10;assets/css/style.css&#10;assets/js/app.js&#10;docs/README.md"></textarea>
+    </div>
+
+    <button class="calc-btn" onclick="buildFolderTree()">Generate Structure Tree</button>
+    <textarea id="fbOutputArea" rows="8" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyTextAreaOutput('fbOutputArea', 'Folder structure copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Tree</button>
+      <button type="button" onclick="downloadTextAreaFile('fbOutputArea', 'Folder_Structure.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Note & Scratchpad Modal -->
+<div class="calc-modal" id="quickScratchpadModal" onclick="if(event.target === this) closeQuickScratchpadModal()">
+  <div class="calc-box" style="max-width:600px;">
+    <button class="calc-close" onclick="closeQuickScratchpadModal()">&times;</button>
+    <h3><i class="fa-solid fa-note-sticky" style="color:#be185d;"></i> Quick Note &amp; Scratchpad (Auto-Save)</h3>
+
+    <div class="calc-group">
+      <label>Your Notes (auto-saves locally in this browser):</label>
+      <textarea id="qsNoteArea" rows="10" oninput="saveScratchpadNote()" placeholder="Write quick notes, links, to-dos, or temporary snippets here..." style="font-size:13.5px;"></textarea>
+      <div id="qsStatusText" style="font-size:11.5px; color:#64748b; margin-top:4px;">Ready</div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyTextAreaOutput('qsNoteArea', 'Notes copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Notes</button>
+      <button type="button" onclick="downloadTextAreaFile('qsNoteArea', 'Quick_Scratchpad_Notes.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+      <button type="button" onclick="clearScratchpadNote()" class="calc-btn" style="background:#dc2626; margin-top:0;">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Script (Add with other script blocks in index.html) -->
+<script>
+// Shared Copy & Download Helpers
+function copyTextAreaOutput(id, msg) {
+  const el = document.getElementById(id);
+  if (!el || !el.value.trim()) {
+    alert('Nothing to copy yet!');
+    return;
+  }
+  navigator.clipboard.writeText(el.value);
+  alert(msg || 'Copied!');
+}
+
+function downloadTextAreaFile(id, filename) {
+  const el = document.getElementById(id);
+  if (!el || !el.value.trim()) {
+    alert('Nothing to download yet!');
+    return;
+  }
+  const blob = new Blob([el.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), filename);
+}
+
+// 1. Document / Note Formatter & Cleaner
+function openDocCleanerModal() { showModal('docCleanerModal'); }
+function closeDocCleanerModal() { hideModal('docCleanerModal'); }
+
+function cleanDocumentText() {
+  let text = document.getElementById('dcInputText')?.value || '';
+  const trimSpaces = document.getElementById('dcTrimSpaces')?.checked;
+  const removeBlanks = document.getElementById('dcRemoveBlanks')?.checked;
+  const fixBullets = document.getElementById('dcFixBullets')?.checked;
+
+  if (!text.trim()) {
+    document.getElementById('dcOutputArea').value = 'Please paste some text to clean.';
+    return;
+  }
+
+  let lines = text.split(/\r?\n/);
+  lines = lines.map(line => {
+    let l = line;
+    if (trimSpaces) l = l.replace(/[ \t]+/g, ' ').trim();
+    if (fixBullets) l = l.replace(/^([*•·▪–—>]+)\s*/, '- ');
+    return l;
+  });
+
+  if (removeBlanks) {
+    const cleaned = [];
+    let prevBlank = false;
+    for (const l of lines) {
+      if (l === '') {
+        if (!prevBlank) cleaned.push(l);
+        prevBlank = true;
+      } else {
+        cleaned.push(l);
+        prevBlank = false;
+      }
+    }
+    lines = cleaned;
+  }
+
+  document.getElementById('dcOutputArea').value = lines.join('\n').trim();
+}
+
+// 2. Keyboard Shortcut Cheat Sheet
+const KEYBOARD_SHORTCUTS = [
+  { cat: 'Windows', key: 'Ctrl + C / Ctrl + X', desc: 'Copy / Cut selected item' },
+  { cat: 'Windows', key: 'Ctrl + V', desc: 'Paste copied item' },
+  { cat: 'Windows', key: 'Ctrl + Z / Ctrl + Y', desc: 'Undo / Redo last action' },
+  { cat: 'Windows', key: 'Ctrl + S', desc: 'Save current file' },
+  { cat: 'Windows', key: 'Ctrl + A', desc: 'Select all items or text' },
+  { cat: 'Windows', key: 'Alt + Tab', desc: 'Switch between open apps' },
+  { cat: 'Windows', key: 'Win + D', desc: 'Show or hide Desktop' },
+  { cat: 'Windows', key: 'Win + Shift + S', desc: 'Take screenshot (Snipping Tool)' },
+  { cat: 'Windows', key: 'Win + V', desc: 'Open Clipboard History' },
+  { cat: 'MS Word', key: 'Ctrl + B / I / U', desc: 'Bold / Italic / Underline text' },
+  { cat: 'MS Word', key: 'Ctrl + P', desc: 'Print document' },
+  { cat: 'MS Word', key: 'Ctrl + F / H', desc: 'Find / Find and Replace text' },
+  { cat: 'MS Word', key: 'Ctrl + L / E / R / J', desc: 'Align Left / Center / Right / Justify' },
+  { cat: 'MS Word', key: 'Ctrl + Enter', desc: 'Insert Page Break' },
+  { cat: 'MS Word', key: 'Ctrl + Shift + L', desc: 'Apply bullet list' },
+  { cat: 'Browser', key: 'Ctrl + T / Ctrl + W', desc: 'New Tab / Close current Tab' },
+  { cat: 'Browser', key: 'Ctrl + Shift + T', desc: 'Reopen last closed tab' },
+  { cat: 'Browser', key: 'Ctrl + F5 / Ctrl + Shift + R', desc: 'Hard Refresh (clear cache)' },
+  { cat: 'Browser', key: 'Ctrl + D', desc: 'Bookmark current page' },
+  { cat: 'Browser', key: 'Ctrl + Shift + N', desc: 'Open Incognito / Private window' },
+  { cat: 'Browser', key: 'F12 / Ctrl + Shift + I', desc: 'Open Developer Tools (Console)' }
+];
+
+function openShortcutCheatSheetModal() {
+  showModal('shortcutCheatSheetModal');
+  renderShortcutsList();
+}
+function closeShortcutCheatSheetModal() { hideModal('shortcutCheatSheetModal'); }
+
+function renderShortcutsList() {
+  const q = (document.getElementById('ksSearchInput')?.value || '').toLowerCase().trim();
+  const cat = document.getElementById('ksCategorySelect')?.value || 'all';
+  const box = document.getElementById('ksListContainer');
+  if (!box) return;
+
+  const filtered = KEYBOARD_SHORTCUTS.filter(s => {
+    const matchCat = cat === 'all' || s.cat === cat;
+    const matchQ = !q || s.key.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || s.cat.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  if (!filtered.length) {
+    box.innerHTML = '<div style="padding:12px; color:#64748b; text-align:center;">No matching shortcuts found.</div>';
+    return;
+  }
+
+  box.innerHTML = filtered.map(s => `
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 8px; border-bottom:1px solid #e2e8f0;">
+      <div>
+        <strong style="color:#0f172a;">${s.desc}</strong>
+        <div style="font-size:11px; color:#64748b;">${s.cat}</div>
+      </div>
+      <code style="background:#e2e8f0; color:#0f172a; padding:3px 7px; border-radius:5px; font-weight:600; white-space:nowrap;">${s.key}</code>
+    </div>
+  `).join('');
+}
+
+// 3. Text Table / CSV / Pipe Converter
+function openTextTableConverterModal() { showModal('textTableConverterModal'); }
+function closeTextTableConverterModal() { hideModal('textTableConverterModal'); }
+
+function convertTextToTable() {
+  const delimRaw = document.getElementById('ttcDelimiter')?.value || ',';
+  const delim = delimRaw === 'tab' ? '\t' : delimRaw;
+  const raw = (document.getElementById('ttcInputData')?.value || '').trim();
+  const out = document.getElementById('ttcOutputArea');
+  if (!out) return;
+
+  if (!raw) {
+    out.value = 'Please paste some CSV, pipe, or tab-separated data.';
+    return;
+  }
+
+  const rows = raw.split(/\r?\n/).filter(Boolean).map(line =>
+    line.split(delim).map(cell => cell.trim())
+  );
+  const colCount = Math.max(...rows.map(r => r.length));
+  const widths = Array(colCount).fill(0);
+
+  for (const r of rows) {
+    for (let i = 0; i < colCount; i++) {
+      const len = (r[i] || '').length;
+      if (len > widths[i]) widths[i] = len;
+    }
+  }
+
+  const formatRow = r => '| ' + widths.map((w, i) => (r[i] || '').padEnd(w, ' ')).join(' | ') + ' |';
+  const separator = '|-' + widths.map(w => '-'.repeat(w)).join('-|-') + '-|';
+
+  const result = [formatRow(rows[0]), separator, ...rows.slice(1).map(formatRow)];
+  out.value = result.join('\n');
+}
+
+// 4. File Name & Folder Structure Builder
+function openFolderBuilderModal() { showModal('folderBuilderModal'); }
+function closeFolderBuilderModal() { hideModal('folderBuilderModal'); }
+
+function buildFolderTree() {
+  const rootName = (document.getElementById('fbRootName')?.value || 'My-Project').trim();
+  const rawLines = (document.getElementById('fbPathsInput')?.value || '')
+    .split(/\r?\n/)
+    .map(l => l.trim().replace(/^\/+|\/+$/g, ''))
+    .filter(Boolean);
+  const out = document.getElementById('fbOutputArea');
+  if (!out) return;
+
+  if (!rawLines.length) {
+    out.value = 'Please enter at least one file or folder path.';
+    return;
+  }
+
+  const tree = {};
+  for (const path of rawLines) {
+    const parts = path.split('/').filter(Boolean);
+    let node = tree;
+    for (const part of parts) {
+      if (!node[part]) node[part] = {};
+      node = node[part];
+    }
+  }
+
+  const lines = [`${rootName}/`];
+  function walk(node, prefix) {
+    const keys = Object.keys(node).sort();
+    keys.forEach((key, idx) => {
+      const isLast = idx === keys.length - 1;
+      const connector = isLast ? '└── ' : '├── ';
+      const hasKids = Object.keys(node[key]).length > 0;
+      lines.push(`${prefix}${connector}${key}${hasKids ? '/' : ''}`);
+      if (hasKids) walk(node[key], prefix + (isLast ? '    ' : '│   '));
+    });
+  }
+  walk(tree, '');
+  out.value = lines.join('\n');
+}
+
+// 5. Quick Note & Scratchpad (Auto-Save)
+const QS_STORAGE_KEY = 'docucraft_quick_scratchpad_v1';
+
+function openQuickScratchpadModal() {
+  showModal('quickScratchpadModal');
+  const el = document.getElementById('qsNoteArea');
+  const status = document.getElementById('qsStatusText');
+  if (el) {
+    try { el.value = localStorage.getItem(QS_STORAGE_KEY) || ''; } catch (e) {}
+  }
+  if (status) status.textContent = 'Loaded saved notes from browser storage.';
+}
+function closeQuickScratchpadModal() { hideModal('quickScratchpadModal'); }
+
+function saveScratchpadNote() {
+  const el = document.getElementById('qsNoteArea');
+  const status = document.getElementById('qsStatusText');
+  if (!el) return;
+  try {
+    localStorage.setItem(QS_STORAGE_KEY, el.value);
+    if (status) status.textContent = `Auto-saved at ${new Date().toLocaleTimeString('en-IN')}`;
+  } catch (e) {
+    if (status) status.textContent = 'Could not save to browser storage.';
+  }
+}
+
+function clearScratchpadNote() {
+  if (!confirm('Clear all scratchpad notes?')) return;
+  const el = document.getElementById('qsNoteArea');
+  if (el) el.value = '';
+  try { localStorage.removeItem(QS_STORAGE_KEY); } catch (e) {}
+  const status = document.getElementById('qsStatusText');
+  if (status) status.textContent = 'Notes cleared.';
+}
+</script>
+      <!-- 1. Tool Cards (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="generator" onclick="openCountryLookupModal()">
+  <div class="tool-icon" style="background:#e0f2fe; color:#0369a1;"><i class="fa-solid fa-earth-americas"></i></div>
+  <h3>Country Code &amp; Currency Lookup <span class="badge-new">NEW</span></h3>
+  <p>Search country dial codes (+91, +1, +44), currency symbols, and ISO codes offline.</p>
+  <span class="tool-meta">Lookup Codes &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="organize" onclick="openWorldClockOverlapModal()">
+  <div class="tool-icon" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-globe"></i></div>
+  <h3>World Clock &amp; Overlap Finder <span class="badge-new">NEW</span></h3>
+  <p>View live global city clocks and find overlapping business hours between two zones.</p>
+  <span class="tool-meta">Check Overlap &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="generator" onclick="openMetricImperialModal()">
+  <div class="tool-icon" style="background:#fef3c7; color:#b45309;"><i class="fa-solid fa-scale-balanced"></i></div>
+  <h3>Metric vs Imperial Converter <span class="badge-new">NEW</span></h3>
+  <p>Convert km/miles, °C/°F, kg/lb, and liters/gallons quickly for global reference.</p>
+  <span class="tool-meta">Convert Units &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="organize" onclick="openGlobalPlannerModal()">
+  <div class="tool-icon" style="background:#f3e8ff; color:#7e22ce;"><i class="fa-solid fa-calendar-check"></i></div>
+  <h3>Global Holidays &amp; Time-Off Notes <span class="badge-new">NEW</span></h3>
+  <p>Draft holiday and time-off schedule notes locally, then copy or export as .txt.</p>
+  <span class="tool-meta">Plan Schedule &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="generator" onclick="openLocaleFinderModal()">
+  <div class="tool-icon" style="background:#fce7f3; color:#be185d;"><i class="fa-solid fa-language"></i></div>
+  <h3>Language &amp; Locale Code Finder <span class="badge-new">NEW</span></h3>
+  <p>Look up standard locale and language tags like en-US, en-GB, bn-IN, hi-IN, and ja-JP.</p>
+  <span class="tool-meta">Find Locales &rarr;</span>
+</div>
+
+<!-- 2. Modals (Add with other .calc-modal blocks) -->
+
+<!-- Country Code, Dialing Prefix & Currency Lookup Modal -->
+<div class="calc-modal" id="countryLookupModal" onclick="if(event.target === this) closeCountryLookupModal()">
+  <div class="calc-box" style="max-width:640px;">
+    <button class="calc-close" onclick="closeCountryLookupModal()">&times;</button>
+    <h3><i class="fa-solid fa-earth-americas" style="color:#0369a1;"></i> Country Code, Dial &amp; Currency Lookup</h3>
+
+    <div class="calc-group">
+      <label>Search Country, Dial Code (+91), Currency (INR/USD), or ISO:</label>
+      <input type="text" id="clSearchInput" placeholder="e.g. India, +91, USD, UK, UAE, SGD..." oninput="renderCountryLookup()">
+    </div>
+
+    <div id="clResultsBox" style="max-height:310px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:8px; background:#f8fafc; font-size:13px;"></div>
+  </div>
+</div>
+
+<!-- World Clock & Business Hours Overlap Finder Modal -->
+<div class="calc-modal" id="worldClockOverlapModal" onclick="if(event.target === this) closeWorldClockOverlapModal()">
+  <div class="calc-box" style="max-width:640px;">
+    <button class="calc-close" onclick="closeWorldClockOverlapModal()">&times;</button>
+    <h3><i class="fa-solid fa-globe" style="color:#15803d;"></i> World Clock &amp; Business Hours Overlap</h3>
+
+    <div id="wcLiveClocks" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; margin-bottom:12px; font-size:12.5px;"></div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Zone A:</label>
+        <select id="wcZoneA">
+          <option value="Asia/Kolkata">India (IST, UTC+5:30)</option>
+          <option value="America/New_York">US Eastern (EST/EDT)</option>
+          <option value="Europe/London">UK (GMT/BST)</option>
+          <option value="Asia/Dubai">UAE (GST, UTC+4)</option>
+          <option value="Asia/Singapore">Singapore (SGT, UTC+8)</option>
+        </select>
+      </div>
+      <div class="calc-group">
+        <label>Zone B:</label>
+        <select id="wcZoneB">
+          <option value="America/New_York">US Eastern (EST/EDT)</option>
+          <option value="Europe/London">UK (GMT/BST)</option>
+          <option value="Asia/Dubai">UAE (GST, UTC+4)</option>
+          <option value="Asia/Singapore">Singapore (SGT, UTC+8)</option>
+          <option value="Asia/Kolkata">India (IST, UTC+5:30)</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Work Start Hour (0-23):</label>
+        <input type="number" id="wcWorkStart" value="9" min="0" max="23">
+      </div>
+      <div class="calc-group">
+        <label>Work End Hour (1-24):</label>
+        <input type="number" id="wcWorkEnd" value="18" min="1" max="24">
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="findBusinessOverlap()">Find Overlapping Hours</button>
+    <textarea id="wcOverlapOutput" rows="6" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+  </div>
+</div>
+
+<!-- Metric vs Imperial Quick Reference & Converter Modal -->
+<div class="calc-modal" id="metricImperialModal" onclick="if(event.target === this) closeMetricImperialModal()">
+  <div class="calc-box" style="max-width:600px;">
+    <button class="calc-close" onclick="closeMetricImperialModal()">&times;</button>
+    <h3><i class="fa-solid fa-scale-balanced" style="color:#b45309;"></i> Metric vs Imperial Converter</h3>
+
+    <div class="calc-group">
+      <label>Conversion Type:</label>
+      <select id="miCategory" onchange="runMetricImperialConvert()">
+        <option value="km_mi">Kilometers (km) &harr; Miles (mi)</option>
+        <option value="c_f">Celsius (°C) &harr; Fahrenheit (°F)</option>
+        <option value="kg_lb">Kilograms (kg) &harr; Pounds (lb)</option>
+        <option value="l_gal">Liters (L) &harr; US Gallons (gal)</option>
+      </select>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Input Value:</label>
+        <input type="number" id="miInputVal" value="10" step="any" oninput="runMetricImperialConvert()">
+      </div>
+      <div class="calc-group">
+        <label>Direction:</label>
+        <select id="miDirection" onchange="runMetricImperialConvert()">
+          <option value="to_imp">Metric &rarr; Imperial</option>
+          <option value="to_met">Imperial &rarr; Metric</option>
+        </select>
+      </div>
+    </div>
+
+    <textarea id="miOutputArea" rows="6" readonly style="width:100%; margin-top:10px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyWorldTextArea('miOutputArea', 'Conversion copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Result</button>
+      <button type="button" onclick="downloadWorldTextFile('miOutputArea', 'Metric_Imperial_Conversion.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Global Holidays & Time-Off Planner Notes Modal -->
+<div class="calc-modal" id="globalPlannerModal" onclick="if(event.target === this) closeGlobalPlannerModal()">
+  <div class="calc-box" style="max-width:600px;">
+    <button class="calc-close" onclick="closeGlobalPlannerModal()">&times;</button>
+    <h3><i class="fa-solid fa-calendar-check" style="color:#7e22ce;"></i> Global Holidays &amp; Time-Off Planner Notes</h3>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Region / Team:</label>
+        <input type="text" id="gpRegionInput" placeholder="e.g. India / Remote Team">
+      </div>
+      <div class="calc-group">
+        <label>Date Range / Month:</label>
+        <input type="text" id="gpDateRangeInput" placeholder="e.g. Dec 25, 2026 - Jan 02, 2027">
+      </div>
+    </div>
+
+    <div class="calc-group">
+      <label>Holiday / Time-Off Entries (one per line, e.g. <code>2026-12-25 - Year-End Break</code>):</label>
+      <textarea id="gpEntriesInput" rows="5" placeholder="2026-12-25 - Holiday / Break&#10;2027-01-01 - New Year Day"></textarea>
+    </div>
+
+    <button class="calc-btn" onclick="generatePlannerNotes()">Format Schedule Notes</button>
+    <textarea id="gpOutputArea" rows="7" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyWorldTextArea('gpOutputArea', 'Planner notes copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Notes</button>
+      <button type="button" onclick="downloadWorldTextFile('gpOutputArea', 'Global_TimeOff_Schedule.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Language & Script / Locale Code Finder Modal -->
+<div class="calc-modal" id="localeFinderModal" onclick="if(event.target === this) closeLocaleFinderModal()">
+  <div class="calc-box" style="max-width:640px;">
+    <button class="calc-close" onclick="closeLocaleFinderModal()">&times;</button>
+    <h3><i class="fa-solid fa-language" style="color:#be185d;"></i> Language &amp; Locale Code Finder</h3>
+
+    <div class="calc-group">
+      <label>Search Language, Region, or Locale Tag (en-US, bn-IN, hi-IN, ar-AE, ja-JP):</label>
+      <input type="text" id="lfSearchInput" placeholder="Type language or locale code..." oninput="renderLocaleList()">
+    </div>
+
+    <div id="lfResultsBox" style="max-height:310px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:8px; background:#f8fafc; font-size:13px;"></div>
+  </div>
+</div>
+
+<!-- 3. Script (Add with other script blocks in index.html) -->
+<script>
+function copyWorldTextArea(id, msg) {
+  const el = document.getElementById(id);
+  if (!el || !el.value.trim()) {
+    alert('Nothing to copy yet!');
+    return;
+  }
+  navigator.clipboard.writeText(el.value);
+  alert(msg || 'Copied!');
+}
+
+function downloadWorldTextFile(id, filename) {
+  const el = document.getElementById(id);
+  if (!el || !el.value.trim()) {
+    alert('Nothing to download yet!');
+    return;
+  }
+  const blob = new Blob([el.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), filename);
+}
+
+// 1. Country Code, Dialing Prefix & Currency Lookup
+const WORLD_COUNTRIES = [
+  { country: 'India', iso2: 'IN', iso3: 'IND', dial: '+91', currency: 'INR', symbol: '₹' },
+  { country: 'United States', iso2: 'US', iso3: 'USA', dial: '+1', currency: 'USD', symbol: '$' },
+  { country: 'United Kingdom', iso2: 'GB', iso3: 'GBR', dial: '+44', currency: 'GBP', symbol: '£' },
+  { country: 'United Arab Emirates', iso2: 'AE', iso3: 'ARE', dial: '+971', currency: 'AED', symbol: 'د.إ' },
+  { country: 'Singapore', iso2: 'SG', iso3: 'SGP', dial: '+65', currency: 'SGD', symbol: 'S$' },
+  { country: 'Canada', iso2: 'CA', iso3: 'CAN', dial: '+1', currency: 'CAD', symbol: 'C$' },
+  { country: 'Australia', iso2: 'AU', iso3: 'AUS', dial: '+61', currency: 'AUD', symbol: 'A$' },
+  { country: 'Germany', iso2: 'DE', iso3: 'DEU', dial: '+49', currency: 'EUR', symbol: '€' },
+  { country: 'France', iso2: 'FR', iso3: 'FRA', dial: '+33', currency: 'EUR', symbol: '€' },
+  { country: 'Japan', iso2: 'JP', iso3: 'JPN', dial: '+81', currency: 'JPY', symbol: '¥' },
+  { country: 'Saudi Arabia', iso2: 'SA', iso3: 'SAU', dial: '+966', currency: 'SAR', symbol: '﷼' },
+  { country: 'Bangladesh', iso2: 'BD', iso3: 'BGD', dial: '+880', currency: 'BDT', symbol: '৳' }
+];
+
+function openCountryLookupModal() {
+  showModal('countryLookupModal');
+  renderCountryLookup();
+}
+function closeCountryLookupModal() { hideModal('countryLookupModal'); }
+
+function renderCountryLookup() {
+  const q = (document.getElementById('clSearchInput')?.value || '').toLowerCase().trim();
+  const box = document.getElementById('clResultsBox');
+  if (!box) return;
+
+  const matches = WORLD_COUNTRIES.filter(c =>
+    !q ||
+    c.country.toLowerCase().includes(q) ||
+    c.iso2.toLowerCase().includes(q) ||
+    c.iso3.toLowerCase().includes(q) ||
+    c.dial.toLowerCase().includes(q) ||
+    c.currency.toLowerCase().includes(q) ||
+    c.symbol.toLowerCase().includes(q)
+  );
+
+  if (!matches.length) {
+    box.innerHTML = '<div style="padding:12px; color:#64748b; text-align:center;">No matching country found.</div>';
+    return;
+  }
+
+  box.innerHTML = matches.map(c => `
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px; border-bottom:1px solid #e2e8f0;">
+      <div>
+        <strong style="color:#0f172a;">${c.country}</strong>
+        <span style="font-size:11.5px; color:#64748b;">(${c.iso2} / ${c.iso3})</span>
+      </div>
+      <div style="text-align:right; font-family:monospace;">
+        <span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-weight:700;">${c.dial}</span>
+        <span style="background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px; font-weight:700; margin-left:4px;">${c.symbol} ${c.currency}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// 2. World Clock & Business Hours Overlap Finder
+const FEATURED_CITIES = [
+  { label: 'Kolkata (IST)', tz: 'Asia/Kolkata' },
+  { label: 'New York (ET)', tz: 'America/New_York' },
+  { label: 'London (UK)', tz: 'Europe/London' },
+  { label: 'Dubai (GST)', tz: 'Asia/Dubai' },
+  { label: 'Singapore (SGT)', tz: 'Asia/Singapore' },
+  { label: 'Tokyo (JST)', tz: 'Asia/Tokyo' }
+];
+
+let wcClockTimer = null;
+
+function updateFeaturedClocks() {
+  const grid = document.getElementById('wcLiveClocks');
+  if (!grid) return;
+  const now = new Date();
+  grid.innerHTML = FEATURED_CITIES.map(city => {
+    const timeStr = new Intl.DateTimeFormat('en-IN', {
+      timeZone: city.tz,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    }).format(now);
+    const dayStr = new Intl.DateTimeFormat('en-US', {
+      timeZone: city.tz,
+      weekday: 'short'
+    }).format(now);
+    return `
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px;">
+        <div style="font-weight:700; color:#0f172a;">${city.label}</div>
+        <div style="font-family:monospace; color:#15803d; font-size:13px; margin-top:2px;">${timeStr} (${dayStr})</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openWorldClockOverlapModal() {
+  showModal('worldClockOverlapModal');
+  updateFeaturedClocks();
+  findBusinessOverlap();
+  clearInterval(wcClockTimer);
+  wcClockTimer = setInterval(updateFeaturedClocks, 1000);
+}
+function closeWorldClockOverlapModal() {
+  clearInterval(wcClockTimer);
+  hideModal('worldClockOverlapModal');
+}
+
+function getHourInZone(utcMillis, timeZone) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(new Date(utcMillis));
+  const map = {};
+  for (const p of parts) {
+    if (p.type !== 'literal') map[p.type] = Number(p.value);
+  }
+  const hr = map.hour === 24 ? 0 : map.hour;
+  return hr + (map.minute || 0) / 60;
+}
+
+function findBusinessOverlap() {
+  const zoneA = document.getElementById('wcZoneA')?.value || 'Asia/Kolkata';
+  const zoneB = document.getElementById('wcZoneB')?.value || 'America/New_York';
+  const startHr = Math.max(0, Math.min(23, Number(document.getElementById('wcWorkStart')?.value) || 9));
+  const endHr = Math.max(startHr + 1, Math.min(24, Number(document.getElementById('wcWorkEnd')?.value) || 18));
+  const out = document.getElementById('wcOverlapOutput');
+  if (!out) return;
+
+  const baseMidnightUtc = Date.UTC(2026, 11, 17, 0, 0, 0);
+  const overlappingSlots = [];
+
+  for (let h = 0; h < 24; h++) {
+    const sampleUtc = baseMidnightUtc + h * 3600000;
+    const hrA = getHourInZone(sampleUtc, zoneA);
+    const hrB = getHourInZone(sampleUtc, zoneB);
+    if (hrA >= startHr && hrA < endHr && hrB >= startHr && hrB < endHr) {
+      const fmtA = `${String(Math.floor(hrA)).padStart(2, '0')}:${String(Math.round((hrA % 1) * 60)).padStart(2, '0')}`;
+      const fmtB = `${String(Math.floor(hrB)).padStart(2, '0')}:${String(Math.round((hrB % 1) * 60)).padStart(2, '0')}`;
+      overlappingSlots.push(`${zoneA}: ${fmtA}  <-->  ${zoneB}: ${fmtB}`);
+    }
+  }
+
+  out.value = [
+    '========== BUSINESS HOURS OVERLAP ==========',
+    `Work Window : ${startHr}:00 - ${endHr}:00 (local to each zone)`,
+    `Overlap Hrs : ${overlappingSlots.length} hour slot(s)`,
+    '--------------------------------------------',
+    ...(overlappingSlots.length ? overlappingSlots : ['No overlapping work hours in the selected window.']),
+    '============================================'
+  ].join('\n');
+}
+
+// 3. Metric vs Imperial Quick Reference & Converter
+function openMetricImperialModal() {
+  showModal('metricImperialModal');
+  runMetricImperialConvert();
+}
+function closeMetricImperialModal() { hideModal('metricImperialModal'); }
+
+function runMetricImperialConvert() {
+  const cat = document.getElementById('miCategory')?.value || 'km_mi';
+  const dir = document.getElementById('miDirection')?.value || 'to_imp';
+  const val = Number(document.getElementById('miInputVal')?.value);
+  const out = document.getElementById('miOutputArea');
+  if (!out) return;
+
+  if (Number.isNaN(val)) {
+    out.value = 'Please enter a valid number.';
+    return;
+  }
+
+  let summary = '';
+  if (cat === 'km_mi') {
+    summary = dir === 'to_imp'
+      ? `${val} km = ${(val * 0.62137119).toFixed(4)} miles (mi)`
+      : `${val} miles (mi) = ${(val * 1.609344).toFixed(4)} km`;
+  } else if (cat === 'c_f') {
+    summary = dir === 'to_imp'
+      ? `${val} °C = ${((val * 9) / 5 + 32).toFixed(2)} °F`
+      : `${val} °F = ${(((val - 32) * 5) / 9).toFixed(2)} °C`;
+  } else if (cat === 'kg_lb') {
+    summary = dir === 'to_imp'
+      ? `${val} kg = ${(val * 2.20462262).toFixed(4)} pounds (lb)`
+      : `${val} pounds (lb) = ${(val * 0.45359237).toFixed(4)} kg`;
+  } else {
+    summary = dir === 'to_imp'
+      ? `${val} L = ${(val * 0.26417205).toFixed(4)} US gallons (gal)`
+      : `${val} US gallons (gal) = ${(val * 3.78541178).toFixed(4)} L`;
+  }
+
+  out.value = [
+    '======== METRIC vs IMPERIAL CONVERSION ========',
+    summary,
+    '-----------------------------------------------',
+    'Quick Reference: 1 km ≈ 0.6214 mi | 1 kg ≈ 2.2046 lb | 1 L ≈ 0.2642 gal',
+    '==============================================='
+  ].join('\n');
+}
+
+// 4. Global Holidays & Time-Off Planner Notes
+function openGlobalPlannerModal() { showModal('globalPlannerModal'); }
+function closeGlobalPlannerModal() { hideModal('globalPlannerModal'); }
+
+function generatePlannerNotes() {
+  const region = (document.getElementById('gpRegionInput')?.value || 'Global Team').trim();
+  const range = (document.getElementById('gpDateRangeInput')?.value || 'Not specified').trim();
+  const lines = (document.getElementById('gpEntriesInput')?.value || '')
+    .split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(Boolean);
+  const out = document.getElementById('gpOutputArea');
+  if (!out) return;
+
+  out.value = [
+    '======== GLOBAL HOLIDAYS & TIME-OFF NOTES ========',
+    `Region / Team : ${region}`,
+    `Period        : ${range}`,
+    '--------------------------------------------------',
+    ...(lines.length ? lines.map((l, i) => `${i + 1}. ${l}`) : ['No schedule entries added yet.']),
+    '=================================================='
+  ].join('\n');
+}
+
+// 5. Language & Script / Locale Code Finder
+const LOCALE_CODES = [
+  { code: 'en-US', lang: 'English (United States)', script: 'Latin' },
+  { code: 'en-GB', lang: 'English (United Kingdom)', script: 'Latin' },
+  { code: 'en-IN', lang: 'English (India)', script: 'Latin' },
+  { code: 'bn-IN', lang: 'Bengali / বাংলা (India)', script: 'Bengali' },
+  { code: 'bn-BD', lang: 'Bengali / বাংলা (Bangladesh)', script: 'Bengali' },
+  { code: 'hi-IN', lang: 'Hindi / हिन्दी (India)', script: 'Devanagari' },
+  { code: 'ar-AE', lang: 'Arabic (United Arab Emirates)', script: 'Arabic' },
+  { code: 'ja-JP', lang: 'Japanese (Japan)', script: 'Kanji / Kana' },
+  { code: 'es-ES', lang: 'Spanish (Spain)', script: 'Latin' },
+  { code: 'fr-FR', lang: 'French (France)', script: 'Latin' },
+  { code: 'de-DE', lang: 'German (Germany)', script: 'Latin' },
+  { code: 'zh-CN', lang: 'Chinese Simplified (China)', script: 'Simplified Han' }
+];
+
+function openLocaleFinderModal() {
+  showModal('localeFinderModal');
+  renderLocaleList();
+}
+function closeLocaleFinderModal() { hideModal('localeFinderModal'); }
+
+function renderLocaleList() {
+  const q = (document.getElementById('lfSearchInput')?.value || '').toLowerCase().trim();
+  const box = document.getElementById('lfResultsBox');
+  if (!box) return;
+
+  const matches = LOCALE_CODES.filter(item =>
+    !q ||
+    item.code.toLowerCase().includes(q) ||
+    item.lang.toLowerCase().includes(q) ||
+    item.script.toLowerCase().includes(q)
+  );
+
+  if (!matches.length) {
+    box.innerHTML = '<div style="padding:12px; color:#64748b; text-align:center;">No matching locale code found.</div>';
+    return;
+  }
+
+  box.innerHTML = matches.map(item => `
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px; border-bottom:1px solid #e2e8f0;">
+      <div>
+        <strong style="color:#0f172a;">${item.lang}</strong>
+        <div style="font-size:11.5px; color:#64748b;">Script: ${item.script}</div>
+      </div>
+      <code style="background:#fce7f3; color:#be185d; padding:3px 8px; border-radius:5px; font-weight:700;">${item.code}</code>
+    </div>
+  `).join('');
+}
+</script>
+      <!-- 1. Tool Cards (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="organize" onclick="openFlashcardTestModal()">
+  <div class="tool-icon" style="background:#e0e7ff; color:#4338ca;"><i class="fa-solid fa-clone"></i></div>
+  <h3>Flashcard &amp; Self-Test Maker <span class="badge-new">NEW</span></h3>
+  <p>Create Q&amp;A flashcards for self-testing offline and export study cards as .txt.</p>
+  <span class="tool-meta">Start Study &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="generator" onclick="openAssignmentCitationModal()">
+  <div class="tool-icon" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-file-lines"></i></div>
+  <h3>Assignment &amp; Citation Helper <span class="badge-new">NEW</span></h3>
+  <p>Organize report sections and book/website references to copy or save as .txt.</p>
+  <span class="tool-meta">Build Outline &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="organize" onclick="openExamTimetableModal()">
+  <div class="tool-icon" style="background:#fef3c7; color:#b45309;"><i class="fa-solid fa-calendar-days"></i></div>
+  <h3>Exam Timetable &amp; Revision List <span class="badge-new">NEW</span></h3>
+  <p>Plan day-wise topic revisions, track completion locally, and export your schedule.</p>
+  <span class="tool-meta">Plan Revision &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="generator" onclick="openFormulaNotebookModal()">
+  <div class="tool-icon" style="background:#f3e8ff; color:#7e22ce;"><i class="fa-solid fa-book-bookmark"></i></div>
+  <h3>Formula &amp; Definitions Notebook <span class="badge-new">NEW</span></h3>
+  <p>Store formulas and key definitions by subject, search fast, and download .txt.</p>
+  <span class="tool-meta">Open Notebook &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="finance" onclick="openAttendancePlannerModal()">
+  <div class="tool-icon" style="background:#fce7f3; color:#be185d;"><i class="fa-solid fa-user-check"></i></div>
+  <h3>Attendance &amp; Target Planner <span class="badge-new">NEW</span></h3>
+  <p>Check current attendance percentage and classes needed to hit your target (e.g. 75%).</p>
+  <span class="tool-meta">Check Attendance &rarr;</span>
+</div>
+
+<!-- 2. Modals (Add with other .calc-modal blocks) -->
+
+<!-- Study Flashcard & Quick Self-Test Maker Modal -->
+<div class="calc-modal" id="flashcardTestModal" onclick="if(event.target === this) closeFlashcardTestModal()">
+  <div class="calc-box" style="max-width:620px;">
+    <button class="calc-close" onclick="closeFlashcardTestModal()">&times;</button>
+    <h3><i class="fa-solid fa-clone" style="color:#4338ca;"></i> Study Flashcard &amp; Quick Self-Test Maker</h3>
+
+    <div class="calc-group">
+      <label>Flashcards (one per line, format: <code>Question | Answer</code>):</label>
+      <textarea id="fcCardsInput" rows="5" placeholder="What is Newton's 2nd Law? | Force = Mass x Acceleration&#10;Capital of West Bengal? | Kolkata"></textarea>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+      <button type="button" class="calc-btn" onclick="startFlashcardSession()" style="margin-top:0;">Load Cards</button>
+      <button type="button" class="calc-btn" onclick="toggleFlashcardAnswer()" style="background:#0284c7; margin-top:0;">Show / Hide Answer</button>
+      <button type="button" class="calc-btn" onclick="nextFlashcardItem()" style="background:#16a34a; margin-top:0;">Next Card</button>
+    </div>
+
+    <textarea id="fcStageArea" rows="6" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <button type="button" onclick="downloadFlashcardsTxt()" class="calc-btn" style="background:#0f172a; margin-top:8px;">Download All Cards (.txt)</button>
+  </div>
+</div>
+
+<!-- Assignment / Lab Report Outline & Citation Helper Modal -->
+<div class="calc-modal" id="assignmentCitationModal" onclick="if(event.target === this) closeAssignmentCitationModal()">
+  <div class="calc-box" style="max-width:620px;">
+    <button class="calc-close" onclick="closeAssignmentCitationModal()">&times;</button>
+    <h3><i class="fa-solid fa-file-lines" style="color:#15803d;"></i> Assignment / Lab Report Outline &amp; Citation Helper</h3>
+
+    <div class="calc-group">
+      <label>Report / Assignment Title:</label>
+      <input type="text" id="acTitleInput" placeholder="e.g. Lab Report: Ohm's Law Verification">
+    </div>
+
+    <div class="calc-group">
+      <label>Sections / Headings (one per line):</label>
+      <textarea id="acSectionsInput" rows="4" placeholder="1. Aim & Objective&#10;2. Apparatus & Theory&#10;3. Observation & Calculation&#10;4. Conclusion"></textarea>
+    </div>
+
+    <div class="calc-group">
+      <label>References / Citations (Books or Websites, one per line):</label>
+      <textarea id="acRefsInput" rows="3" placeholder="Physics Class XII Textbook, NCERT&#10;MDN Web Docs - https://developer.mozilla.org"></textarea>
+    </div>
+
+    <button class="calc-btn" onclick="buildAssignmentDraft()">Generate Outline &amp; References</button>
+    <textarea id="acOutputArea" rows="8" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copySchoolTextArea('acOutputArea', 'Outline & references copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Draft</button>
+      <button type="button" onclick="downloadSchoolTextFile('acOutputArea', 'Assignment_Outline_Citations.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Exam Timetable & Revision Checklist Builder Modal -->
+<div class="calc-modal" id="examTimetableModal" onclick="if(event.target === this) closeExamTimetableModal()">
+  <div class="calc-box" style="max-width:620px;">
+    <button class="calc-close" onclick="closeExamTimetableModal()">&times;</button>
+    <h3><i class="fa-solid fa-calendar-days" style="color:#b45309;"></i> Exam Timetable &amp; Revision Checklist</h3>
+
+    <div style="display:grid; grid-template-columns:1fr 2fr auto; gap:8px; margin-bottom:10px;">
+      <input type="text" id="etDayInput" placeholder="Day / Date (e.g. Day 1)" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+      <input type="text" id="etTopicInput" placeholder="Chapter / Topic to revise..." style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+      <button type="button" class="calc-btn" onclick="addExamRevisionItem()" style="margin-top:0; padding:8px 14px;">Add</button>
+    </div>
+
+    <div id="etChecklistBox" style="max-height:220px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:8px; background:#f8fafc; font-size:13px;"></div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+      <button type="button" onclick="exportExamTimetableTxt()" class="calc-btn" style="background:#0f172a; margin-top:0;">Download Timetable (.txt)</button>
+      <button type="button" onclick="clearExamTimetable()" class="calc-btn" style="background:#dc2626; margin-top:0;">Clear All</button>
+    </div>
+  </div>
+</div>
+
+<!-- Formula & Key Definitions Notebook Modal -->
+<div class="calc-modal" id="formulaNotebookModal" onclick="if(event.target === this) closeFormulaNotebookModal()">
+  <div class="calc-box" style="max-width:620px;">
+    <button class="calc-close" onclick="closeFormulaNotebookModal()">&times;</button>
+    <h3><i class="fa-solid fa-book-bookmark" style="color:#7e22ce;"></i> Formula &amp; Key Definitions Notebook</h3>
+
+    <div style="display:grid; grid-template-columns:1fr 2fr; gap:8px;">
+      <div class="calc-group">
+        <label>Subject:</label>
+        <input type="text" id="fnSubjectInput" placeholder="e.g. Maths / Physics / Accounts">
+      </div>
+      <div class="calc-group">
+        <label>Title / Term:</label>
+        <input type="text" id="fnTitleInput" placeholder="e.g. Quadratic Formula / Ohm's Law">
+      </div>
+    </div>
+
+    <div class="calc-group">
+      <label>Formula or Definition:</label>
+      <textarea id="fnBodyInput" rows="3" placeholder="e.g. x = [-b ± sqrt(b^2 - 4ac)] / 2a"></textarea>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button type="button" class="calc-btn" onclick="saveFormulaNote()" style="margin-top:0;">Save to Notebook</button>
+      <input type="text" id="fnSearchInput" placeholder="Search notes by subject or title..." oninput="renderFormulaNotes()" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
+    </div>
+
+    <div id="fnListBox" style="max-height:200px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:8px; margin-top:10px; background:#f8fafc; font-size:12.5px;"></div>
+
+    <button type="button" onclick="downloadFormulaNotebookTxt()" class="calc-btn" style="background:#0f172a; margin-top:8px;">Download Notebook (.txt)</button>
+  </div>
+</div>
+
+<!-- Attendance & Target Percentage Planner Modal -->
+<div class="calc-modal" id="attendancePlannerModal" onclick="if(event.target === this) closeAttendancePlannerModal()">
+  <div class="calc-box" style="max-width:580px;">
+    <button class="calc-close" onclick="closeAttendancePlannerModal()">&times;</button>
+    <h3><i class="fa-solid fa-user-check" style="color:#be185d;"></i> Attendance &amp; Target Percentage Planner</h3>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Attended Classes:</label>
+        <input type="number" id="apAttendedInput" value="30" min="0">
+      </div>
+      <div class="calc-group">
+        <label>Total Classes:</label>
+        <input type="number" id="apTotalInput" value="40" min="1">
+      </div>
+      <div class="calc-group">
+        <label>Target (%):</label>
+        <input type="number" id="apTargetInput" value="75" min="1" max="100">
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calculateAttendancePlan()">Calculate Attendance</button>
+    <textarea id="apOutputArea" rows="7" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copySchoolTextArea('apOutputArea', 'Attendance plan copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Plan</button>
+      <button type="button" onclick="downloadSchoolTextFile('apOutputArea', 'Attendance_Target_Plan.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Script (Add with other script blocks in index.html) -->
+<script>
+function copySchoolTextArea(id, msg) {
+  const el = document.getElementById(id);
+  if (!el || !el.value.trim()) {
+    alert('Nothing to copy yet!');
+    return;
+  }
+  navigator.clipboard.writeText(el.value);
+  alert(msg || 'Copied!');
+}
+
+function downloadSchoolTextFile(id, filename) {
+  const el = document.getElementById(id);
+  if (!el || !el.value.trim()) {
+    alert('Nothing to download yet!');
+    return;
+  }
+  const blob = new Blob([el.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), filename);
+}
+
+// 1. Study Flashcard & Quick Self-Test Maker
+let fcDeck = [];
+let fcIndex = 0;
+let fcShowAns = false;
+
+function openFlashcardTestModal() { showModal('flashcardTestModal'); }
+function closeFlashcardTestModal() { hideModal('flashcardTestModal'); }
+
+function renderFlashcardStage() {
+  const area = document.getElementById('fcStageArea');
+  if (!area) return;
+  if (!fcDeck.length) {
+    area.value = 'Enter Question | Answer lines above and click "Load Cards".';
+    return;
+  }
+  const item = fcDeck[fcIndex];
+  area.value = [
+    `Card ${fcIndex + 1} of ${fcDeck.length}`,
+    '------------------------------------------',
+    `Q: ${item.q}`,
+    `A: ${fcShowAns ? item.a : '[Hidden - click "Show / Hide Answer"]'}`
+  ].join('\n');
+}
+
+function startFlashcardSession() {
+  const lines = (document.getElementById('fcCardsInput')?.value || '')
+    .split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(Boolean);
+  fcDeck = lines.map(l => {
+    const parts = l.split('|');
+    return {
+      q: (parts[0] || '').trim() || 'Untitled Question',
+      a: (parts.slice(1).join('|') || '').trim() || 'No answer provided'
+    };
+  });
+  fcIndex = 0;
+  fcShowAns = false;
+  renderFlashcardStage();
+}
+
+function toggleFlashcardAnswer() {
+  if (!fcDeck.length) startFlashcardSession();
+  fcShowAns = !fcShowAns;
+  renderFlashcardStage();
+}
+
+function nextFlashcardItem() {
+  if (!fcDeck.length) {
+    startFlashcardSession();
+    return;
+  }
+  fcIndex = (fcIndex + 1) % fcDeck.length;
+  fcShowAns = false;
+  renderFlashcardStage();
+}
+
+function downloadFlashcardsTxt() {
+  const lines = (document.getElementById('fcCardsInput')?.value || '').trim();
+  if (!lines) {
+    alert('Please add some flashcards first!');
+    return;
+  }
+  const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Study_Flashcards.txt');
+}
+
+// 2. Assignment / Lab Report Outline & Citation Helper
+function openAssignmentCitationModal() { showModal('assignmentCitationModal'); }
+function closeAssignmentCitationModal() { hideModal('assignmentCitationModal'); }
+
+function buildAssignmentDraft() {
+  const title = (document.getElementById('acTitleInput')?.value || 'Untitled Assignment / Report').trim();
+  const sections = (document.getElementById('acSectionsInput')?.value || '')
+    .split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const refs = (document.getElementById('acRefsInput')?.value || '')
+    .split(/\r?\n/).map(r => r.trim()).filter(Boolean);
+  const out = document.getElementById('acOutputArea');
+  if (!out) return;
+
+  out.value = [
+    '========== ASSIGNMENT / REPORT OUTLINE ==========',
+    `Title : ${title}`,
+    '------------------------------------------------',
+    'Sections:',
+    ...(sections.length ? sections.map(s => `  ${s}`) : ['  (No sections added)']),
+    '------------------------------------------------',
+    'References / Citations:',
+    ...(refs.length ? refs.map((r, i) => `  [${i + 1}] ${r}`) : ['  (No references added)']),
+    '================================================'
+  ].join('\n');
+}
+
+// 3. Exam Timetable & Revision Checklist Builder
+const ET_STORAGE_KEY = 'docucraft_exam_revision_v1';
+
+function getExamItems() {
+  try {
+    const data = JSON.parse(localStorage.getItem(ET_STORAGE_KEY) || '[]');
+    return Array.isArray(data) ? data : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveExamItems(items) {
+  try { localStorage.setItem(ET_STORAGE_KEY, JSON.stringify(items)); } catch (e) {}
+}
+
+function openExamTimetableModal() {
+  showModal('examTimetableModal');
+  renderExamTimetable();
+}
+function closeExamTimetableModal() { hideModal('examTimetableModal'); }
+
+function addExamRevisionItem() {
+  const day = (document.getElementById('etDayInput')?.value || 'Day').trim();
+  const topic = (document.getElementById('etTopicInput')?.value || '').trim();
+  if (!topic) return;
+  const items = getExamItems();
+  items.push({ id: Date.now(), day, topic, done: false });
+  saveExamItems(items);
+  document.getElementById('etTopicInput').value = '';
+  renderExamTimetable();
+}
+
+function toggleExamItem(id) {
+  const items = getExamItems().map(it => it.id === id ? { ...it, done: !it.done } : it);
+  saveExamItems(items);
+  renderExamTimetable();
+}
+
+function clearExamTimetable() {
+  if (!confirm('Clear all revision items?')) return;
+  saveExamItems([]);
+  renderExamTimetable();
+}
+
+function renderExamTimetable() {
+  const box = document.getElementById('etChecklistBox');
+  if (!box) return;
+  const items = getExamItems();
+  if (!items.length) {
+    box.innerHTML = '<div style="padding:10px; color:#64748b; text-align:center;">No revision topics added yet.</div>';
+    return;
+  }
+  box.innerHTML = items.map(it => `
+    <label style="display:flex; align-items:center; gap:8px; padding:6px 4px; border-bottom:1px solid #e2e8f0; cursor:pointer;">
+      <input type="checkbox" ${it.done ? 'checked' : ''} onchange="toggleExamItem(${it.id})">
+      <strong style="color:#0f172a;">[${it.day}]</strong>
+      <span style="${it.done ? 'text-decoration:line-through; color:#64748b;' : ''}">${it.topic}</span>
+    </label>
+  `).join('');
+}
+
+function exportExamTimetableTxt() {
+  const items = getExamItems();
+  if (!items.length) {
+    alert('No revision items to export!');
+    return;
+  }
+  const content = [
+    '======== EXAM TIMETABLE & REVISION CHECKLIST ========',
+    ...items.map((it, idx) => `${idx + 1}. [${it.done ? 'DONE' : 'TODO'}] ${it.day}: ${it.topic}`),
+    '==================================================='
+  ].join('\n');
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Exam_Revision_Timetable.txt');
+}
+
+// 4. Formula & Key Definitions Notebook
+const FN_STORAGE_KEY = 'docucraft_formula_notebook_v1';
+
+function getFormulaNotes() {
+  try {
+    const data = JSON.parse(localStorage.getItem(FN_STORAGE_KEY) || '[]');
+    return Array.isArray(data) ? data : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveFormulaNotesList(list) {
+  try { localStorage.setItem(FN_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+function openFormulaNotebookModal() {
+  showModal('formulaNotebookModal');
+  renderFormulaNotes();
+}
+function closeFormulaNotebookModal() { hideModal('formulaNotebookModal'); }
+
+function saveFormulaNote() {
+  const subject = (document.getElementById('fnSubjectInput')?.value || 'General').trim();
+  const title = (document.getElementById('fnTitleInput')?.value || '').trim();
+  const body = (document.getElementById('fnBodyInput')?.value || '').trim();
+  if (!title && !body) return;
+
+  const list = getFormulaNotes();
+  list.unshift({ id: Date.now(), subject, title: title || 'Note', body });
+  saveFormulaNotesList(list);
+
+  document.getElementById('fnTitleInput').value = '';
+  document.getElementById('fnBodyInput').value = '';
+  renderFormulaNotes();
+}
+
+function renderFormulaNotes() {
+  const box = document.getElementById('fnListBox');
+  const q = (document.getElementById('fnSearchInput')?.value || '').toLowerCase().trim();
+  if (!box) return;
+
+  const list = getFormulaNotes().filter(n =>
+    !q ||
+    n.subject.toLowerCase().includes(q) ||
+    n.title.toLowerCase().includes(q) ||
+    n.body.toLowerCase().includes(q)
+  );
+
+  if (!list.length) {
+    box.innerHTML = '<div style="padding:10px; color:#64748b; text-align:center;">No saved formulas or definitions yet.</div>';
+    return;
+  }
+
+  box.innerHTML = list.map(n => `
+    <div style="padding:7px; border-bottom:1px solid #e2e8f0;">
+      <span style="background:#f3e8ff; color:#7e22ce; padding:1px 6px; border-radius:4px; font-size:11px; font-weight:700;">${n.subject}</span>
+      <strong style="margin-left:6px; color:#0f172a;">${n.title}</strong>
+      <div style="font-family:monospace; margin-top:4px; color:#334155; white-space:pre-wrap;">${n.body}</div>
+    </div>
+  `).join('');
+}
+
+function downloadFormulaNotebookTxt() {
+  const list = getFormulaNotes();
+  if (!list.length) {
+    alert('No notes to download!');
+    return;
+  }
+  const text = [
+    '======== FORMULA & DEFINITIONS NOTEBOOK ========',
+    ...list.map((n, i) => `${i + 1}. [${n.subject}] ${n.title}\n   ${n.body}`)
+  ].join('\n\n');
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Formula_Definitions_Notebook.txt');
+}
+
+// 5. Attendance & Target Percentage Planner
+function openAttendancePlannerModal() { showModal('attendancePlannerModal'); }
+function closeAttendancePlannerModal() { hideModal('attendancePlannerModal'); }
+
+function calculateAttendancePlan() {
+  const attended = Math.max(0, Number(document.getElementById('apAttendedInput')?.value) || 0);
+  const total = Math.max(1, Number(document.getElementById('apTotalInput')?.value) || 1);
+  const target = Math.max(1, Math.min(99.9, Number(document.getElementById('apTargetInput')?.value) || 75));
+  const out = document.getElementById('apOutputArea');
+  if (!out) return;
+
+  const currentPct = (attended / total) * 100;
+  const targetRatio = target / 100;
+
+  let guidance = '';
+  if (currentPct >= target) {
+    const maxCanMiss = Math.floor((attended / targetRatio) - total);
+    guidance = `You are above target! You can miss ~${Math.max(0, maxCanMiss)} more class(es) and stay at/above ${target}%.`;
+  } else {
+    const needed = Math.ceil((targetRatio * total - attended) / (1 - targetRatio));
+    guidance = `Attend ${Math.max(1, needed)} consecutive class(es) to reach ${target}%.`;
+  }
+
+  out.value = [
+    '======== ATTENDANCE & TARGET PLANNER ========',
+    `Attended / Total : ${attended} / ${total} classes`,
+    `Current Attendance : ${currentPct.toFixed(2)}%`,
+    `Target Attendance  : ${target}%`,
+    '----------------------------------------------',
+    guidance,
+    '=============================================='
+  ].join('\n');
+}
+</script>
+    <!-- 1. Tool Cards (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="finance" onclick="openGpaCgpaModal()">
+  <div class="tool-icon" style="background:#e0e7ff; color:#4338ca;"><i class="fa-solid fa-graduation-cap"></i></div>
+  <h3>GPA / CGPA Calculator <span class="badge-new">NEW</span></h3>
+  <p>Calculate SGPA or CGPA from semester credits and grade points offline.</p>
+  <span class="tool-meta">Calculate GPA &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="generator" onclick="openTextSummarizerModal()">
+  <div class="tool-icon" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-list-ul"></i></div>
+  <h3>Text Summarizer &amp; Extractor <span class="badge-new">NEW</span></h3>
+  <p>Extract key sentences and bullet points from long notes or paragraphs locally.</p>
+  <span class="tool-meta">Summarize Text &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="finance" onclick="openFormulaSolverModal()">
+  <div class="tool-icon" style="background:#fef3c7; color:#b45309;"><i class="fa-solid fa-square-root-variable"></i></div>
+  <h3>Physics &amp; Maths Formula Solver <span class="badge-new">NEW</span></h3>
+  <p>Quickly solve speed, density, area, and vector magnitude formulas in browser.</p>
+  <span class="tool-meta">Solve Formula &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="organize" onclick="openVivaPrepModal()">
+  <div class="tool-icon" style="background:#f3e8ff; color:#7e22ce;"><i class="fa-solid fa-comments"></i></div>
+  <h3>Interview / Viva Q&amp;A Prep <span class="badge-new">NEW</span></h3>
+  <p>Organize viva questions, expected answers, and revision status with .txt export.</p>
+  <span class="tool-meta">Prep Sheet &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="organize" onclick="openProjectTrackerModal()">
+  <div class="tool-icon" style="background:#fce7f3; color:#be185d;"><i class="fa-solid fa-list-check"></i></div>
+  <h3>Project Task &amp; Deadline Tracker <span class="badge-new">NEW</span></h3>
+  <p>Track assignment tasks, priorities, and deadlines saved locally in your browser.</p>
+  <span class="tool-meta">Track Tasks &rarr;</span>
+</div>
+
+<!-- 2. Modals (Add with other .calc-modal blocks) -->
+
+<!-- GPA / CGPA & Semester Grade Point Calculator Modal -->
+<div class="calc-modal" id="gpaCgpaModal" onclick="if(event.target === this) closeGpaCgpaModal()">
+  <div class="calc-box" style="max-width:600px;">
+    <button class="calc-close" onclick="closeGpaCgpaModal()">&times;</button>
+    <h3><i class="fa-solid fa-graduation-cap" style="color:#4338ca;"></i> GPA / CGPA &amp; Grade Point Calculator</h3>
+
+    <div class="calc-group">
+      <label>Enter Subjects/Semesters (one per line, format: <code>Name, Credit, GradePoint</code>):</label>
+      <textarea id="gpaLinesInput" rows="5" placeholder="Maths, 4, 9&#10;Physics, 3, 8&#10;Computer, 4, 10&#10;English, 2, 8.5"></textarea>
+    </div>
+
+    <button class="calc-btn" onclick="calculateGpaCgpa()">Calculate SGPA / CGPA</button>
+    <textarea id="gpaOutputArea" rows="7" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyAcademicText('gpaOutputArea', 'GPA report copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Report</button>
+      <button type="button" onclick="downloadAcademicTxt('gpaOutputArea', 'GPA_CGPA_Report.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Text Summarizer / Bullet Point Extractor Modal -->
+<div class="calc-modal" id="textSummarizerModal" onclick="if(event.target === this) closeTextSummarizerModal()">
+  <div class="calc-box" style="max-width:600px;">
+    <button class="calc-close" onclick="closeTextSummarizerModal()">&times;</button>
+    <h3><i class="fa-solid fa-list-ul" style="color:#15803d;"></i> Text Summarizer &amp; Bullet Point Extractor</h3>
+
+    <div class="calc-group">
+      <label>Paste Long Paragraph or Study Notes:</label>
+      <textarea id="tsInputText" rows="6" placeholder="Paste your notes or article here to extract the most important key points..."></textarea>
+    </div>
+
+    <div class="calc-group">
+      <label>Number of Bullet Points to Extract:</label>
+      <input type="number" id="tsPointCount" value="5" min="1" max="15">
+    </div>
+
+    <button class="calc-btn" onclick="extractSummaryBullets()">Extract Key Points</button>
+    <textarea id="tsOutputArea" rows="7" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyAcademicText('tsOutputArea', 'Key points copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Bullets</button>
+      <button type="button" onclick="downloadAcademicTxt('tsOutputArea', 'Extracted_Key_Points.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scientific & Physics/Maths Quick Formula Solver Modal -->
+<div class="calc-modal" id="formulaSolverModal" onclick="if(event.target === this) closeFormulaSolverModal()">
+  <div class="calc-box" style="max-width:580px;">
+    <button class="calc-close" onclick="closeFormulaSolverModal()">&times;</button>
+    <h3><i class="fa-solid fa-square-root-variable" style="color:#b45309;"></i> Physics &amp; Maths Quick Formula Solver</h3>
+
+    <div class="calc-group">
+      <label>Select Formula:</label>
+      <select id="fsFormulaSelect" onchange="updateFormulaLabels()">
+        <option value="speed">Speed (v = Distance / Time)</option>
+        <option value="density">Density (p = Mass / Volume)</option>
+        <option value="rect_area">Rectangle Area &amp; Perimeter</option>
+        <option value="vector_mag">2D Vector Magnitude (√(x² + y²))</option>
+      </select>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label id="fsLabelA">Distance (m):</label>
+        <input type="number" id="fsValA" value="100" step="any">
+      </div>
+      <div class="calc-group">
+        <label id="fsLabelB">Time (s):</label>
+        <input type="number" id="fsValB" value="10" step="any">
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="solveQuickFormula()">Calculate Result</button>
+    <textarea id="fsOutputArea" rows="6" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyAcademicText('fsOutputArea', 'Formula result copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Result</button>
+      <button type="button" onclick="downloadAcademicTxt('fsOutputArea', 'Formula_Solution.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Interview / Viva Q&A Prep Sheet Modal -->
+<div class="calc-modal" id="vivaPrepModal" onclick="if(event.target === this) closeVivaPrepModal()">
+  <div class="calc-box" style="max-width:620px;">
+    <button class="calc-close" onclick="closeVivaPrepModal()">&times;</button>
+    <h3><i class="fa-solid fa-comments" style="color:#7e22ce;"></i> Interview / Viva Q&amp;A Prep Sheet</h3>
+
+    <div class="calc-group">
+      <label>Question:</label>
+      <input type="text" id="vpQuestionInput" placeholder="e.g. What is the difference between RAM and ROM?">
+    </div>
+
+    <div class="calc-group">
+      <label>Expected Answer / Key Hint:</label>
+      <textarea id="vpAnswerInput" rows="3" placeholder="RAM is volatile memory; ROM is non-volatile memory..."></textarea>
+    </div>
+
+    <button type="button" class="calc-btn" onclick="addVivaItem()" style="margin-top:0;">Save Q&amp;A Item</button>
+    <div id="vpListBox" style="max-height:220px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:8px; margin-top:10px; background:#f8fafc; font-size:12.5px;"></div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+      <button type="button" onclick="exportVivaSheetTxt()" class="calc-btn" style="background:#0f172a; margin-top:0;">Download Sheet (.txt)</button>
+      <button type="button" onclick="clearVivaItems()" class="calc-btn" style="background:#dc2626; margin-top:0;">Clear All</button>
+    </div>
+  </div>
+</div>
+
+<!-- Project Task & Deadline Tracker Modal -->
+<div class="calc-modal" id="projectTrackerModal" onclick="if(event.target === this) closeProjectTrackerModal()">
+  <div class="calc-box" style="max-width:620px;">
+    <button class="calc-close" onclick="closeProjectTrackerModal()">&times;</button>
+    <h3><i class="fa-solid fa-list-check" style="color:#be185d;"></i> Project Task &amp; Deadline Tracker</h3>
+
+    <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; margin-bottom:10px;">
+      <input type="text" id="ptTaskInput" placeholder="Task / Assignment name..." style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+      <select id="ptPrioritySelect" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+        <option value="High">High</option>
+        <option value="Medium" selected>Medium</option>
+        <option value="Low">Low</option>
+      </select>
+      <input type="date" id="ptDeadlineInput" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+    </div>
+
+    <button type="button" class="calc-btn" onclick="addProjectTask()" style="margin-top:0;">Add Task</button>
+    <div id="ptListBox" style="max-height:220px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:8px; margin-top:10px; background:#f8fafc; font-size:12.5px;"></div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+      <button type="button" onclick="exportProjectTasksTxt()" class="calc-btn" style="background:#0f172a; margin-top:0;">Download Tasks (.txt)</button>
+      <button type="button" onclick="clearProjectTasks()" class="calc-btn" style="background:#dc2626; margin-top:0;">Clear All</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Script (Add with other script blocks in index.html) -->
+<script>
+function copyAcademicText(id, msg) {
+  const el = document.getElementById(id);
+  if (!el || !el.value.trim()) {
+    alert('Nothing to copy yet!');
+    return;
+  }
+  navigator.clipboard.writeText(el.value);
+  alert(msg || 'Copied!');
+}
+
+function downloadAcademicTxt(id, filename) {
+  const el = document.getElementById(id);
+  if (!el || !el.value.trim()) {
+    alert('Nothing to download yet!');
+    return;
+  }
+  const blob = new Blob([el.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), filename);
+}
+
+// 1. GPA / CGPA & Semester Grade Point Calculator
+function openGpaCgpaModal() { showModal('gpaCgpaModal'); }
+function closeGpaCgpaModal() { hideModal('gpaCgpaModal'); }
+
+function calculateGpaCgpa() {
+  const lines = (document.getElementById('gpaLinesInput')?.value || '')
+    .split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(Boolean);
+  const out = document.getElementById('gpaOutputArea');
+  if (!out) return;
+
+  let totalCredits = 0;
+  let totalWeighted = 0;
+  const rows = [];
+
+  for (const line of lines) {
+    const parts = line.split(',').map(p => p.trim());
+    if (parts.length < 3) continue;
+    const name = parts[0] || 'Subject';
+    const credit = parseFloat(parts[1]);
+    const gp = parseFloat(parts[2]);
+    if (Number.isNaN(credit) || Number.isNaN(gp) || credit <= 0) continue;
+    const weighted = credit * gp;
+    totalCredits += credit;
+    totalWeighted += weighted;
+    rows.push(`- ${name}: ${credit} cr x ${gp} gp = ${weighted.toFixed(2)}`);
+  }
+
+  if (!totalCredits) {
+    out.value = 'Please enter valid lines in format:\nName, Credit, GradePoint';
+    return;
+  }
+
+  const gpa = totalWeighted / totalCredits;
+  out.value = [
+    '========== GPA / CGPA REPORT ==========',
+    ...rows,
+    '---------------------------------------',
+    `Total Credits  : ${totalCredits.toFixed(2)}`,
+    `Weighted Score : ${totalWeighted.toFixed(2)}`,
+    `SGPA / CGPA    : ${gpa.toFixed(2)}`,
+    '======================================='
+  ].join('\n');
+}
+
+// 2. Text Summarizer / Bullet Point Extractor
+function openTextSummarizerModal() { showModal('textSummarizerModal'); }
+function closeTextSummarizerModal() { hideModal('textSummarizerModal'); }
+
+function extractSummaryBullets() {
+  const raw = (document.getElementById('tsInputText')?.value || '').trim();
+  const limit = Math.max(1, Math.min(15, parseInt(document.getElementById('tsPointCount')?.value, 10) || 5));
+  const out = document.getElementById('tsOutputArea');
+  if (!out) return;
+
+  if (!raw) {
+    out.value = 'Please paste some text to extract key points.';
+    return;
+  }
+
+  const stopWords = new Set(['the','is','in','at','of','a','an','and','or','to','for','with','on','by','as','be','that','this','it','are','was','were']);
+  const sentences = raw.match(/[^.!?\n]+[.!?]?/g)?.map(s => s.trim()).filter(s => s.length > 20) || [];
+  if (!sentences.length) {
+    out.value = `• ${raw}`;
+    return;
+  }
+
+  const freq = {};
+  const words = raw.toLowerCase().match(/[a-z0-9]+/g) || [];
+  for (const w of words) {
+    if (w.length > 2 && !stopWords.has(w)) freq[w] = (freq[w] || 0) + 1;
+  }
+
+  const scored = sentences.map((s, idx) => {
+    const sw = s.toLowerCase().match(/[a-z0-9]+/g) || [];
+    const score = sw.reduce((acc, w) => acc + (freq[w] || 0), 0) / Math.max(1, Math.sqrt(sw.length));
+    return { s, idx, score };
+  });
+
+  const top = scored
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .sort((a, b) => a.idx - b.idx);
+
+  out.value = [
+    '======== EXTRACTED KEY POINTS ========',
+    ...top.map(item => `• ${item.s}`),
+    '======================================'
+  ].join('\n');
+}
+
+// 3. Scientific & Physics/Maths Quick Formula Solver
+function openFormulaSolverModal() {
+  showModal('formulaSolverModal');
+  updateFormulaLabels();
+}
+function closeFormulaSolverModal() { hideModal('formulaSolverModal'); }
+
+function updateFormulaLabels() {
+  const mode = document.getElementById('fsFormulaSelect')?.value || 'speed';
+  const lA = document.getElementById('fsLabelA');
+  const lB = document.getElementById('fsLabelB');
+  if (!lA || !lB) return;
+
+  if (mode === 'density') {
+    lA.textContent = 'Mass (kg):';
+    lB.textContent = 'Volume (m³):';
+  } else if (mode === 'rect_area') {
+    lA.textContent = 'Length (units):';
+    lB.textContent = 'Width (units):';
+  } else if (mode === 'vector_mag') {
+    lA.textContent = 'X Component:';
+    lB.textContent = 'Y Component:';
+  } else {
+    lA.textContent = 'Distance (m):';
+    lB.textContent = 'Time (s):';
+  }
+}
+
+function solveQuickFormula() {
+  const mode = document.getElementById('fsFormulaSelect')?.value || 'speed';
+  const a = parseFloat(document.getElementById('fsValA')?.value);
+  const b = parseFloat(document.getElementById('fsValB')?.value);
+  const out = document.getElementById('fsOutputArea');
+  if (!out) return;
+
+  if (Number.isNaN(a) || Number.isNaN(b)) {
+    out.value = 'Please enter valid numbers for both fields.';
+    return;
+  }
+
+  let lines = [];
+  if (mode === 'density') {
+    lines = b === 0
+      ? ['Volume cannot be zero.']
+      : [`Formula : Density = Mass / Volume`, `Result  : ${(a / b).toFixed(4)} kg/m³`];
+  } else if (mode === 'rect_area') {
+    lines = [
+      `Formula   : Area = L × W | Perimeter = 2(L + W)`,
+      `Area      : ${(a * b).toFixed(4)} sq units`,
+      `Perimeter : ${(2 * (a + b)).toFixed(4)} units`
+    ];
+  } else if (mode === 'vector_mag') {
+    lines = [
+      `Formula   : |v| = √(x² + y²)`,
+      `Magnitude : ${Math.hypot(a, b).toFixed(4)} units`
+    ];
+  } else {
+    lines = b === 0
+      ? ['Time cannot be zero.']
+      : [`Formula : Speed = Distance / Time`, `Result  : ${(a / b).toFixed(4)} m/s (${((a / b) * 3.6).toFixed(2)} km/h)`];
+  }
+
+  out.value = ['======== FORMULA SOLUTION ========', ...lines, '=================================='].join('\n');
+}
+
+// 4. Interview / Viva Q&A Prep Sheet
+const VP_STORAGE_KEY = 'docucraft_viva_prep_v1';
+
+function getVivaItems() {
+  try {
+    const data = JSON.parse(localStorage.getItem(VP_STORAGE_KEY) || '[]');
+    return Array.isArray(data) ? data : [];
+  } catch (e) { return []; }
+}
+
+function saveVivaItems(list) {
+  try { localStorage.setItem(VP_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+function openVivaPrepModal() {
+  showModal('vivaPrepModal');
+  renderVivaList();
+}
+function closeVivaPrepModal() { hideModal('vivaPrepModal'); }
+
+function addVivaItem() {
+  const q = (document.getElementById('vpQuestionInput')?.value || '').trim();
+  const a = (document.getElementById('vpAnswerInput')?.value || '').trim();
+  if (!q) return;
+  const list = getVivaItems();
+  list.push({ id: Date.now(), q, a: a || 'Add key points here', done: false });
+  saveVivaItems(list);
+  document.getElementById('vpQuestionInput').value = '';
+  document.getElementById('vpAnswerInput').value = '';
+  renderVivaList();
+}
+
+function toggleVivaDone(id) {
+  saveVivaItems(getVivaItems().map(it => it.id === id ? { ...it, done: !it.done } : it));
+  renderVivaList();
+}
+
+function clearVivaItems() {
+  if (!confirm('Clear all viva Q&A items?')) return;
+  saveVivaItems([]);
+  renderVivaList();
+}
+
+function renderVivaList() {
+  const box = document.getElementById('vpListBox');
+  if (!box) return;
+  const list = getVivaItems();
+  if (!list.length) {
+    box.innerHTML = '<div style="padding:10px; color:#64748b; text-align:center;">No viva questions added yet.</div>';
+    return;
+  }
+  box.innerHTML = list.map(it => `
+    <div style="padding:7px; border-bottom:1px solid #e2e8f0;">
+      <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+        <input type="checkbox" ${it.done ? 'checked' : ''} onchange="toggleVivaDone(${it.id})" style="margin-top:3px;">
+        <div>
+          <strong style="${it.done ? 'text-decoration:line-through; color:#64748b;' : 'color:#0f172a;'}">${it.q}</strong>
+          <div style="color:#475569; margin-top:2px;">${it.a}</div>
+        </div>
+      </label>
+    </div>
+  `).join('');
+}
+
+function exportVivaSheetTxt() {
+  const list = getVivaItems();
+  if (!list.length) { alert('No viva items to export!'); return; }
+  const text = [
+    '======== INTERVIEW / VIVA Q&A PREP SHEET ========',
+    ...list.map((it, i) => `${i + 1}. [${it.done ? 'REVISED' : 'PENDING'}] Q: ${it.q}\n   A: ${it.a}`),
+    '================================================='
+  ].join('\n\n');
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Viva_QA_Prep_Sheet.txt');
+}
+
+// 5. Project Task & Deadline Tracker
+const PT_STORAGE_KEY = 'docucraft_project_tasks_v1';
+
+function getProjectTasks() {
+  try {
+    const data = JSON.parse(localStorage.getItem(PT_STORAGE_KEY) || '[]');
+    return Array.isArray(data) ? data : [];
+  } catch (e) { return []; }
+}
+
+function saveProjectTasks(list) {
+  try { localStorage.setItem(PT_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+function openProjectTrackerModal() {
+  showModal('projectTrackerModal');
+  renderProjectTasks();
+}
+function closeProjectTrackerModal() { hideModal('projectTrackerModal'); }
+
+function addProjectTask() {
+  const task = (document.getElementById('ptTaskInput')?.value || '').trim();
+  const priority = document.getElementById('ptPrioritySelect')?.value || 'Medium';
+  const deadline = document.getElementById('ptDeadlineInput')?.value || 'No date';
+  if (!task) return;
+  const list = getProjectTasks();
+  list.push({ id: Date.now(), task, priority, deadline, done: false });
+  saveProjectTasks(list);
+  document.getElementById('ptTaskInput').value = '';
+  renderProjectTasks();
+}
+
+function toggleProjectTask(id) {
+  saveProjectTasks(getProjectTasks().map(it => it.id === id ? { ...it, done: !it.done } : it));
+  renderProjectTasks();
+}
+
+function clearProjectTasks() {
+  if (!confirm('Clear all project tasks?')) return;
+  saveProjectTasks([]);
+  renderProjectTasks();
+}
+
+function renderProjectTasks() {
+  const box = document.getElementById('ptListBox');
+  if (!box) return;
+  const list = getProjectTasks();
+  if (!list.length) {
+    box.innerHTML = '<div style="padding:10px; color:#64748b; text-align:center;">No project tasks added yet.</div>';
+    return;
+  }
+  box.innerHTML = list.map(it => `
+    <label style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px; border-bottom:1px solid #e2e8f0; cursor:pointer;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" ${it.done ? 'checked' : ''} onchange="toggleProjectTask(${it.id})">
+        <span style="${it.done ? 'text-decoration:line-through; color:#64748b;' : 'color:#0f172a; font-weight:600;'}">${it.task}</span>
+      </div>
+      <div style="font-size:11px; white-space:nowrap;">
+        <span style="background:#fce7f3; color:#be185d; padding:2px 6px; border-radius:4px; font-weight:700;">${it.priority}</span>
+        <span style="color:#475569; margin-left:4px;">${it.deadline}</span>
+      </div>
+    </label>
+  `).join('');
+}
+
+function exportProjectTasksTxt() {
+  const list = getProjectTasks();
+  if (!list.length) { alert('No tasks to export!'); return; }
+  const text = [
+    '======== PROJECT TASK & DEADLINE TRACKER ========',
+    ...list.map((it, i) => `${i + 1}. [${it.done ? 'DONE' : 'TODO'}] ${it.task} | Priority: ${it.priority} | Due: ${it.deadline}`),
+    '================================================='
+  ].join('\n');
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Project_Tasks_Tracker.txt');
+}
+</script>
       <div class="tool-card" data-cat="generator" onclick="openSmartAiChat()">
         <div class="tool-icon" style="background: #fee2e2; color:#e5322d;">
           <i class="fa-solid fa-robot"></i>
