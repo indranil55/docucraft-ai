@@ -1030,7 +1030,136 @@
         <p>Remove unwanted, defective, or blank pages from an existing PDF file.</p>
         <span class="tool-meta">Open Tool &rarr;</span>
       </div>
-      
+
+      <!-- 1. Tool Cards (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="cyber" onclick="openFormatValidatorModal()">
+  <div class="tool-icon" style="background:#e0f2fe; color:#0284c7;"><i class="fa-solid fa-id-card"></i></div>
+  <h3>ID / IFSC / PIN Format Checker <span class="badge-new">NEW</span></h3>
+  <p>Check PAN, 12-digit ID format, Bank IFSC, and 6-digit PIN code syntax offline.</p>
+  <span class="tool-meta">Check Format &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="finance" onclick="openRentReceiptModal()">
+  <div class="tool-icon" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-file-invoice"></i></div>
+  <h3>Rent Receipt Generator (HRA) <span class="badge-new">NEW</span></h3>
+  <p>Create printable rent receipts for HRA records with tenant, owner, and period details.</p>
+  <span class="tool-meta">Create Receipt &rarr;</span>
+</div>
+
+<!-- 2. Modals (Add with other .calc-modal blocks) -->
+<div class="calc-modal" id="formatValidatorModal" onclick="if(event.target === this) closeFormatValidatorModal()">
+  <div class="calc-box">
+    <button class="calc-close" onclick="closeFormatValidatorModal()">&times;</button>
+    <h3><i class="fa-solid fa-id-card" style="color:#0284c7;"></i> Format Validator</h3>
+    <div class="calc-group">
+      <label>Select Type:</label>
+      <select id="fmtTypeSelect">
+        <option value="pan">PAN Format (e.g. ABCDE1234F)</option>
+        <option value="id12">12-Digit Number Format</option>
+        <option value="ifsc">IFSC Code Format (e.g. SBIN0001234)</option>
+        <option value="pin">6-Digit PIN Code (e.g. 713101)</option>
+      </select>
+    </div>
+    <div class="calc-group">
+      <label>Enter Value to Check Format:</label>
+      <input type="text" id="fmtValueInput" placeholder="Type code or number here">
+    </div>
+    <button class="calc-btn" onclick="executeFormatCheck()">Validate Format</button>
+    <div id="fmtResultOutput" class="calc-result"></div>
+  </div>
+</div>
+
+<div class="calc-modal" id="rentReceiptModal" onclick="if(event.target === this) closeRentReceiptModal()">
+  <div class="calc-box" style="max-width:560px;">
+    <button class="calc-close" onclick="closeRentReceiptModal()">&times;</button>
+    <h3><i class="fa-solid fa-file-invoice" style="color:#15803d;"></i> Rent Receipt Generator</h3>
+    <div class="calc-group">
+      <label>Tenant Name:</label>
+      <input type="text" id="rrTenantName" placeholder="Your full name">
+    </div>
+    <div class="calc-group">
+      <label>Landlord / Owner Name:</label>
+      <input type="text" id="rrOwnerName" placeholder="Property owner name">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Monthly Rent (₹):</label>
+        <input type="number" id="rrAmount" placeholder="e.g. 8000">
+      </div>
+      <div class="calc-group">
+        <label>Period (Month / Year):</label>
+        <input type="text" id="rrPeriod" placeholder="e.g. December 2026">
+      </div>
+    </div>
+    <div class="calc-group">
+      <label>Rented Property Address:</label>
+      <input type="text" id="rrAddress" placeholder="House/Street, City, PIN">
+    </div>
+    <button class="calc-btn" onclick="generateRentReceiptText()">Generate Receipt Preview</button>
+    <textarea id="rrOutputArea" rows="7" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px;"></textarea>
+    <button type="button" onclick="downloadRentReceiptTxt()" class="calc-btn" style="background:#0f172a; margin-top:8px;">Download Receipt (.txt)</button>
+  </div>
+</div>
+
+<script>
+function openFormatValidatorModal() { showModal('formatValidatorModal'); }
+function closeFormatValidatorModal() { hideModal('formatValidatorModal'); }
+function openRentReceiptModal() { showModal('rentReceiptModal'); }
+function closeRentReceiptModal() { hideModal('rentReceiptModal'); }
+
+function executeFormatCheck() {
+  const type = document.getElementById('fmtTypeSelect')?.value;
+  const val = (document.getElementById('fmtValueInput')?.value || '').trim().toUpperCase();
+  const out = document.getElementById('fmtResultOutput');
+  if (!out) return;
+
+  const patterns = {
+    pan: /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/,
+    id12: /^[0-9]{12}$/,
+    ifsc: /^[A-Z]{4}0[A-Z0-9]{6}$/,
+    pin: /^[1-9][0-9]{5}$/
+  };
+
+  const valid = patterns[type]?.test(val);
+  out.style.display = 'block';
+  out.textContent = valid
+    ? `Valid ${type.toUpperCase()} syntax/format (format check only; does not verify official database).`
+    : `Invalid ${type.toUpperCase()} format. Please check character length and pattern.`;
+}
+
+function generateRentReceiptText() {
+  const tenant = document.getElementById('rrTenantName')?.value.trim() || 'Tenant';
+  const owner = document.getElementById('rrOwnerName')?.value.trim() || 'Landlord';
+  const amount = document.getElementById('rrAmount')?.value.trim() || '0';
+  const period = document.getElementById('rrPeriod')?.value.trim() || 'Current Period';
+  const address = document.getElementById('rrAddress')?.value.trim() || 'Property Address';
+
+  const receipt = [
+    '================ RENT RECEIPT ================',
+    `Date Issued : ${new Date().toLocaleDateString('en-IN')}`,
+    `Period      : ${period}`,
+    `Amount Paid : Rs. ${amount}`,
+    `Tenant      : ${tenant}`,
+    `Landlord    : ${owner}`,
+    `Address     : ${address}`,
+    '----------------------------------------------',
+    'Received rent amount as stated above.',
+    '=============================================='
+  ].join('\n');
+
+  const area = document.getElementById('rrOutputArea');
+  if (area) area.value = receipt;
+}
+
+function downloadRentReceiptTxt() {
+  const area = document.getElementById('rrOutputArea');
+  if (!area || !area.value.trim()) {
+    generateRentReceiptText();
+  }
+  const blob = new Blob([area.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Rent_Receipt.txt');
+}
+</script>
       <div class="tool-card" data-cat="generator" onclick="openSmartAiChat()">
         <div class="tool-icon" style="background: #fee2e2; color:#e5322d;">
           <i class="fa-solid fa-robot"></i>
