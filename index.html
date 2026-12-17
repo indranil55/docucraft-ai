@@ -5620,7 +5620,7 @@ function executeVoiceCommand(transcript) {
     if (typeof actionFn === 'function') actionFn();
   };
 
-  // 1. PDF Conversion & Organization Tools
+// 1. PDF Conversion & Organization Tools
   if (query.includes("jpg to pdf") || query.includes("জেপিজি থেকে পিডিএফ") || query.includes("ফটো থেকে পিডিএফ") || query.includes("फोटो से पीडीएफ")) {
     openAndSpeak("Opening JPG to PDF", "জেপিজি থেকে পিডিএফ খুলছি", "फोटो से पीडीएफ खोल रहा हूँ", () => launchTool("jpgToPdf"));
   } else if (query.includes("png to pdf") || query.includes("পিএনজি থেকে পিডিএফ")) {
@@ -5771,16 +5771,50 @@ function executeVoiceCommand(transcript) {
     openAndSpeak("Opening Percentage Calculator", "পার্সেন্টেজ ক্যালকুলেটর খুলছি", "प्रतिशत कैलकुलेटर खोल रहा हूँ", openPercentModal);
   } else if (query.includes("date") || query.includes("days") || query.includes("তারিখ") || query.includes("দিন") || query.includes("तारीख")) {
     openAndSpeak("Opening Date Difference Calculator", "তারিখ ক্যালকুলেটর খুলছি", "तारीख कैलकुलेटर खोल रहा हूँ", openDateDiffModal);
+
+  // 4. World, School/College & Academic Tools
+  } else if (query.includes("country") || query.includes("dial") || query.includes("currency") || query.includes("কান্ট্রি") || query.includes("কারেন্সি")) {
+    openAndSpeak("Opening Country Code Lookup", "কান্ট্রি কোড ও কারেন্সি লুকআপ খুলছি", "कंट्री कोड और करेंसी टूल खोल रहा हूँ", openCountryLookupModal);
+  } else if (query.includes("world clock") || query.includes("overlap") || query.includes("time zone") || query.includes("টাইম জোন")) {
+    openAndSpeak("Opening World Clock & Overlap Finder", "ওয়ার্ল্ড ক্লক ও ওভারল্যাপ ফাইন্ডার খুলছি", "वर्ल्ड क्लॉक और ओवरलैप टूल खोल रहा हूँ", openWorldClockOverlapModal);
+  } else if (query.includes("metric") || query.includes("imperial") || query.includes("mile") || query.includes("মাইল")) {
+    openAndSpeak("Opening Metric vs Imperial Converter", "মেট্রিক ও ইম্পেরিয়াল কনভার্টার খুলছি", "मीट्रिक और इम्पीरियल कन्वर्टर खोल रहा हूँ", openMetricImperialModal);
+  } else if (query.includes("holiday") || query.includes("time-off") || query.includes("planner") || query.includes("ছুটি")) {
+    openAndSpeak("Opening Global Holidays & Planner Notes", "হলিডে ও টাইম-অফ প্ল্যানার খুলছি", "हॉलिडे और टाइम-ऑफ प्लानर खोल रहा हूँ", openGlobalPlannerModal);
+  } else if (query.includes("locale") || query.includes("language code") || query.includes("লোকেল")) {
+    openAndSpeak("Opening Language & Locale Code Finder", "ল্যাঙ্গুয়েজ ও লোকেল কোড ফাইন্ডার খুলছি", "भाषा और लोकेल कोड टूल खोल रहा हूँ", openLocaleFinderModal);
+  } else if (query.includes("flashcard") || query.includes("self-test") || query.includes("ফ্ল্যাশকার্ড")) {
+    openAndSpeak("Opening Flashcard & Self-Test Maker", "ফ্ল্যাশকার্ড ও সেলফ-টেস্ট মেকার খুলছি", "फ्लैशकार्ड और सेल्फ-टेस्ट टूल खोल रहा हूँ", openFlashcardTestModal);
+  } else if (query.includes("assignment") || query.includes("citation") || query.includes("lab report") || query.includes("অ্যাসাইনমেন্ট")) {
+    openAndSpeak("Opening Assignment & Citation Helper", "অ্যাসাইনমেন্ট ও সাইটেশন হেল্পার খুলছি", "असाइनमेंट और साइटेशन टूल खोल रहा हूँ", openAssignmentCitationModal);
+  } else if (query.includes("timetable") || query.includes("revision") || query.includes("রুটিন") || query.includes("রিভিশন")) {
+    openAndSpeak("Opening Exam Timetable & Revision Checklist", "এক্সাম টাইমটেবিল ও রিভিশন লিস্ট খুলছি", "एग्जाम टाइमटेबल और रिवीजन लिस्ट खोल रहा हूँ", openExamTimetableModal);
+  } else if (query.includes("formula") || query.includes("definition") || query.includes("সূত্র") || query.includes("সংজ্ঞা")) {
+    openAndSpeak("Opening Formula & Definitions Notebook", "ফর্মুলা ও ডেফিনিশন নোটবুক খুলছি", "फॉर्मूला और डेफिनिशन नोटबुक खोल रहा हूँ", openFormulaNotebookModal);
+  } else if (query.includes("attendance") || query.includes("উপস্থিতি")) {
+    openAndSpeak("Opening Attendance & Target Planner", "অ্যাটেনডেন্স প্ল্যানার খুলছি", "अटेंडेंस प्लानर खोल रहा हूँ", openAttendancePlannerModal);
+  } else if (query.includes("gpa") || query.includes("sgpa") || query.includes("জিপিএ")) {
+    openAndSpeak("Opening GPA / CGPA Calculator", "জিপিএ ও সিজিপিএ ক্যালকুলেটর খুলছি", "जीपीए और सीजीपीए कैलकुलेटर खोल रहा हूँ", openGpaCgpaModal);
+  } else if (query.includes("summarizer") || query.includes("summary") || query.includes("bullet") || query.includes("সামারি")) {
+    openAndSpeak("Opening Text Summarizer", "টেক্সট সামারাইজার খুলছি", "टेक्स्ट समराइजर खोल रहा हूँ", openTextSummarizerModal);
+  } else if (query.includes("solver") || query.includes("vector") || query.includes("density") || query.includes("ভেক্টর")) {
+    openAndSpeak("Opening Physics & Maths Formula Solver", "ফর্মুলা সলভার খুলছি", "फॉर्मूला सॉल्वर खोल रहा हूँ", openFormulaSolverModal);
+  } else if (query.includes("viva") || query.includes("interview") || query.includes("ভাইভা")) {
+    openAndSpeak("Opening Interview / Viva Q&A Prep", "ভাইভা ও ইন্টারভিউ প্রিপ শিট খুলছি", "वाइवा और इंटरव्यू प्रिप शीट खोल रहा हूँ", openVivaPrepModal);
+  } else if (query.includes("project") || query.includes("deadline") || query.includes("task") || query.includes("প্রজেক্ট")) {
+    openAndSpeak("Opening Project Task & Deadline Tracker", "প্রজেক্ট টাস্ক ও ডেডলাইন ট্র্যাকার খুলছি", "प्रोजेक्ट टास्क और डेडलाइन ट्रैकर खोल रहा हूँ", openProjectTrackerModal);
+
   } else {
-    // 4. Smart Auto-Card Matcher
+    // 5. Smart Auto-Card Matcher
     const cards = Array.from(document.querySelectorAll('.tool-card'));
     const matchedCard = cards.find(card => {
       const titleEl = card.querySelector('h3');
-      const cardTitle = (titleEl ? titleEl.innerText : card.innerText).toLowerCase();
-      return cardTitle.includes(query);
+      const descEl = card.querySelector('p');
+      const cardText = `${titleEl ? titleEl.innerText : ''} ${descEl ? descEl.innerText : ''}`.toLowerCase();
+      return query && cardText.includes(query);
     });
 
-    if (matchedCard) {
+     if (matchedCard) {
       const titleName = matchedCard.querySelector('h3')?.innerText.replace(/NEW/gi, '').trim() || transcript;
       openAndSpeak("Opening " + titleName, titleName + " খুলছি", titleName + " खोल रहा हूँ", () => matchedCard.click());
     } else {
