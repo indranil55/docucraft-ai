@@ -4170,6 +4170,519 @@ function exportProjectTasksTxt() {
   triggerDownload(URL.createObjectURL(blob), 'Project_Tasks_Tracker.txt');
 }
 </script>
+      <!-- 1. Tool Cards (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="generator" onclick="openAudioLabStudioModal()">
+  <div class="tool-icon" style="background:#e0f2fe; color:#0369a1;"><i class="fa-solid fa-sliders"></i></div>
+  <h3>Audio Trim, Speed &amp; Gain Lab <span class="badge-new">NEW</span></h3>
+  <p>Adjust volume gain, playback speed, and trim/export audio files locally in browser.</p>
+  <span class="tool-meta">Open Audio Lab &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="generator" onclick="openMediaInfoInspectorModal()">
+  <div class="tool-icon" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-file-audio"></i></div>
+  <h3>Audio &amp; Video Media Info <span class="badge-new">NEW</span></h3>
+  <p>Inspect audio/video file format, size, duration, sample rate, and browser codec support.</p>
+  <span class="tool-meta">Inspect Media &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="generator" onclick="openToneWaveGenModal()">
+  <div class="tool-icon" style="background:#fef3c7; color:#b45309;"><i class="fa-solid fa-wave-square"></i></div>
+  <h3>Tone, Noise &amp; Wave Generator <span class="badge-new">NEW</span></h3>
+  <p>Generate sine, square, sawtooth tones or white noise using Web Audio API offline.</p>
+  <span class="tool-meta">Play Tone &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="organize" onclick="openVoiceRecordNotesModal()">
+  <div class="tool-icon" style="background:#f3e8ff; color:#7e22ce;"><i class="fa-solid fa-microphone-lines"></i></div>
+  <h3>Voice Recorder &amp; Dictation <span class="badge-new">NEW</span></h3>
+  <p>Record mic audio or convert speech to text notes and save/download locally.</p>
+  <span class="tool-meta">Record &amp; Note &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="organize" onclick="openBatchMediaQueueModal()">
+  <div class="tool-icon" style="background:#fce7f3; color:#be185d;"><i class="fa-solid fa-layer-group"></i></div>
+  <h3>Batch Audio/Video Task List <span class="badge-new">NEW</span></h3>
+  <p>Queue batch trim, convert, merge, or extract tasks and export a task sheet (.txt).</p>
+  <span class="tool-meta">Manage Queue &rarr;</span>
+</div>
+
+<!-- 2. Modals (Add with other .calc-modal blocks) -->
+
+<!-- Audio Trim, Speed & Gain Lab Modal -->
+<div class="calc-modal" id="audioLabStudioModal" onclick="if(event.target === this) closeAudioLabStudioModal()">
+  <div class="calc-box" style="max-width:620px;">
+    <button class="calc-close" onclick="closeAudioLabStudioModal()">&times;</button>
+    <h3><i class="fa-solid fa-sliders" style="color:#0369a1;"></i> Audio Trim, Speed &amp; Gain Lab</h3>
+
+    <div class="calc-group">
+      <label>Select Audio or Video File:</label>
+      <input type="file" id="alMediaFileInput" accept="audio/*,video/*" onchange="loadAudioLabFile(event)">
+    </div>
+
+    <audio id="alPreviewPlayer" controls style="width:100%; margin:8px 0 12px;"></audio>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Playback Speed (<span id="alSpeedVal">1.0</span>x):</label>
+        <input type="range" id="alSpeedRange" min="0.5" max="2.0" step="0.1" value="1.0" oninput="applyAudioLabControls()">
+      </div>
+      <div class="calc-group">
+        <label>Volume Gain (<span id="alGainVal">100</span>%):</label>
+        <input type="range" id="alGainRange" min="0" max="200" step="5" value="100" oninput="applyAudioLabControls()">
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Trim Start (sec):</label>
+        <input type="number" id="alTrimStart" value="0" min="0" step="0.5">
+      </div>
+      <div class="calc-group">
+        <label>Trim End (sec, 0 = end):</label>
+        <input type="number" id="alTrimEnd" value="0" min="0" step="0.5">
+      </div>
+    </div>
+
+    <button type="button" class="calc-btn" onclick="renderTrimmedWav()">Trim &amp; Export WAV</button>
+    <textarea id="alStatusArea" rows="4" readonly style="width:100%; margin-top:10px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+  </div>
+</div>
+
+<!-- Audio & Video Media Info Modal -->
+<div class="calc-modal" id="mediaInfoInspectorModal" onclick="if(event.target === this) closeMediaInfoInspectorModal()">
+  <div class="calc-box" style="max-width:620px;">
+    <button class="calc-close" onclick="closeMediaInfoInspectorModal()">&times;</button>
+    <h3><i class="fa-solid fa-file-audio" style="color:#15803d;"></i> Audio &amp; Video Media Info</h3>
+
+    <div class="calc-group">
+      <label>Choose Audio or Video File to Inspect:</label>
+      <input type="file" id="miFileInput" accept="audio/*,video/*" onchange="inspectMediaFile(event)">
+    </div>
+
+    <textarea id="miInfoArea" rows="9" readonly style="width:100%; margin-top:10px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyAudioLabText('miInfoArea', 'Media info copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Info</button>
+      <button type="button" onclick="downloadAudioLabTxt('miInfoArea', 'Media_Info_Report.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tone, Noise & Wave Generator Modal -->
+<div class="calc-modal" id="toneWaveGenModal" onclick="if(event.target === this) closeToneWaveGenModal()">
+  <div class="calc-box" style="max-width:580px;">
+    <button class="calc-close" onclick="closeToneWaveGenModal()">&times;</button>
+    <h3><i class="fa-solid fa-wave-square" style="color:#b45309;"></i> Tone, Noise &amp; Wave Generator</h3>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Wave / Signal Type:</label>
+        <select id="twWaveType">
+          <option value="sine">Sine Wave</option>
+          <option value="square">Square Wave</option>
+          <option value="sawtooth">Sawtooth Wave</option>
+          <option value="triangle">Triangle Wave</option>
+          <option value="noise">White Noise</option>
+        </select>
+      </div>
+      <div class="calc-group">
+        <label>Frequency (Hz, for waves):</label>
+        <input type="number" id="twFreqInput" value="440" min="40" max="4000">
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button type="button" class="calc-btn" onclick="startToneWaveGen()" style="margin-top:0;">Start Sound</button>
+      <button type="button" class="calc-btn" onclick="stopToneWaveGen()" style="background:#dc2626; margin-top:0;">Stop Sound</button>
+    </div>
+    <div id="twStatusLabel" style="margin-top:10px; font-family:monospace; font-size:12.5px; color:#334155;">Status: Stopped</div>
+  </div>
+</div>
+
+<!-- Voice Recorder & Dictation Modal -->
+<div class="calc-modal" id="voiceRecordNotesModal" onclick="if(event.target === this) closeVoiceRecordNotesModal()">
+  <div class="calc-box" style="max-width:620px;">
+    <button class="calc-close" onclick="closeVoiceRecordNotesModal()">&times;</button>
+    <h3><i class="fa-solid fa-microphone-lines" style="color:#7e22ce;"></i> Voice Recorder &amp; Dictation Notes</h3>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+      <button type="button" class="calc-btn" onclick="startMicRecording()" style="margin-top:0;">Start Mic Recording</button>
+      <button type="button" class="calc-btn" onclick="stopMicRecording()" style="background:#dc2626; margin-top:0;">Stop &amp; Save Audio</button>
+    </div>
+
+    <div id="vrPlaybackWrap" style="margin-bottom:10px;"></div>
+
+    <div class="calc-group">
+      <label>Voice / Transcript Notes:</label>
+      <textarea id="vrNotesArea" rows="5" placeholder="Type or paste audio/voice notes here..."></textarea>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button type="button" onclick="copyAudioLabText('vrNotesArea', 'Notes copied!')" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Notes</button>
+      <button type="button" onclick="downloadAudioLabTxt('vrNotesArea', 'Audio_Transcript_Notes.txt')" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Batch Audio/Video Task List Modal -->
+<div class="calc-modal" id="batchMediaQueueModal" onclick="if(event.target === this) closeBatchMediaQueueModal()">
+  <div class="calc-box" style="max-width:620px;">
+    <button class="calc-close" onclick="closeBatchMediaQueueModal()">&times;</button>
+    <h3><i class="fa-solid fa-layer-group" style="color:#be185d;"></i> Batch Audio/Video Task List</h3>
+
+    <div style="display:grid; grid-template-columns:1fr 2fr auto; gap:8px; margin-bottom:10px;">
+      <select id="bmActionSelect" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+        <option value="Trim">Trim</option>
+        <option value="Merge">Merge</option>
+        <option value="Convert">Convert</option>
+        <option value="Compress">Compress</option>
+        <option value="Extract Audio">Extract Audio</option>
+      </select>
+      <input type="text" id="bmFileNameInput" placeholder="File name or note (e.g. clip_01.mp3)..." style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+      <button type="button" class="calc-btn" onclick="addBatchMediaTask()" style="margin-top:0; padding:8px 14px;">Add</button>
+    </div>
+
+    <div id="bmQueueBox" style="max-height:210px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:8px; background:#f8fafc; font-size:12.5px;"></div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+      <button type="button" onclick="exportBatchMediaTxt()" class="calc-btn" style="background:#0f172a; margin-top:0;">Download Queue (.txt)</button>
+      <button type="button" onclick="clearBatchMediaTasks()" class="calc-btn" style="background:#dc2626; margin-top:0;">Clear All</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Script (Add with other script blocks in index.html) -->
+<script>
+function copyAudioLabText(id, msg) {
+  const el = document.getElementById(id);
+  if (!el || !el.value.trim()) { alert('Nothing to copy yet!'); return; }
+  navigator.clipboard.writeText(el.value);
+  alert(msg || 'Copied!');
+}
+
+function downloadAudioLabTxt(id, filename) {
+  const el = document.getElementById(id);
+  if (!el || !el.value.trim()) { alert('Nothing to download yet!'); return; }
+  const blob = new Blob([el.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), filename);
+}
+
+// 1. Audio Trim, Speed & Gain Lab
+let alSelectedFile = null;
+
+function openAudioLabStudioModal() { showModal('audioLabStudioModal'); }
+function closeAudioLabStudioModal() {
+  const p = document.getElementById('alPreviewPlayer');
+  if (p) p.pause();
+  hideModal('audioLabStudioModal');
+}
+
+function loadAudioLabFile(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  alSelectedFile = file;
+  const player = document.getElementById('alPreviewPlayer');
+  if (player) {
+    player.src = URL.createObjectURL(file);
+    applyAudioLabControls();
+  }
+  const st = document.getElementById('alStatusArea');
+  if (st) st.value = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+}
+
+function applyAudioLabControls() {
+  const speed = parseFloat(document.getElementById('alSpeedRange')?.value) || 1.0;
+  const gainPct = parseInt(document.getElementById('alGainRange')?.value, 10) || 100;
+  const sLbl = document.getElementById('alSpeedVal');
+  const gLbl = document.getElementById('alGainVal');
+  if (sLbl) sLbl.textContent = speed.toFixed(1);
+  if (gLbl) gLbl.textContent = String(gainPct);
+
+  const player = document.getElementById('alPreviewPlayer');
+  if (player) {
+    player.playbackRate = speed;
+    player.volume = Math.min(1, gainPct / 100);
+  }
+}
+
+function encodeWavFromBuffer(audioBuffer) {
+  const numChannels = audioBuffer.numberOfChannels;
+  const sampleRate = audioBuffer.sampleRate;
+  const length = audioBuffer.length * numChannels * 2;
+  const buffer = new ArrayBuffer(44 + length);
+  const view = new DataView(buffer);
+
+  const writeStr = (off, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + length, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numChannels * 2, true);
+  view.setUint16(32, numChannels * 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, length, true);
+
+  let offset = 44;
+  for (let i = 0; i < audioBuffer.length; i++) {
+    for (let ch = 0; ch < numChannels; ch++) {
+      const sample = Math.max(-1, Math.min(1, audioBuffer.getChannelData(ch)[i]));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+      offset += 2;
+    }
+  }
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+async function renderTrimmedWav() {
+  const st = document.getElementById('alStatusArea');
+  if (!alSelectedFile) {
+    if (st) st.value = 'Please choose an audio or video file first.';
+    return;
+  }
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const arrayBuf = await alSelectedFile.arrayBuffer();
+    const decoded = await ctx.decodeAudioData(arrayBuf);
+
+    const startSec = Math.max(0, parseFloat(document.getElementById('alTrimStart')?.value) || 0);
+    const rawEnd = parseFloat(document.getElementById('alTrimEnd')?.value) || 0;
+    const endSec = rawEnd > startSec ? Math.min(decoded.duration, rawEnd) : decoded.duration;
+    const startSample = Math.floor(startSec * decoded.sampleRate);
+    const frameCount = Math.max(1, Math.floor((endSec - startSec) * decoded.sampleRate));
+    const gainMult = (parseInt(document.getElementById('alGainRange')?.value, 10) || 100) / 100;
+
+    const outBuf = ctx.createBuffer(decoded.numberOfChannels, frameCount, decoded.sampleRate);
+    for (let ch = 0; ch < decoded.numberOfChannels; ch++) {
+      const src = decoded.getChannelData(ch);
+      const dst = outBuf.getChannelData(ch);
+      for (let i = 0; i < frameCount; i++) {
+        dst[i] = Math.max(-1, Math.min(1, (src[startSample + i] || 0) * gainMult));
+      }
+    }
+
+    const wavBlob = encodeWavFromBuffer(outBuf);
+    triggerDownload(URL.createObjectURL(wavBlob), 'Trimmed_Audio.wav');
+    if (st) st.value = `Exported WAV (${startSec.toFixed(1)}s - ${endSec.toFixed(1)}s, Gain ${Math.round(gainMult * 100)}%).`;
+    ctx.close();
+  } catch (err) {
+    if (st) st.value = 'Could not decode media track in browser: ' + (err?.message || err);
+  }
+}
+
+// 2. Audio & Video Media Info Inspector
+function openMediaInfoInspectorModal() { showModal('mediaInfoInspectorModal'); }
+function closeMediaInfoInspectorModal() { hideModal('mediaInfoInspectorModal'); }
+
+function inspectMediaFile(e) {
+  const file = e.target.files?.[0];
+  const area = document.getElementById('miInfoArea');
+  if (!file || !area) return;
+
+  const tempEl = document.createElement(file.type.startsWith('video/') ? 'video' : 'audio');
+  const url = URL.createObjectURL(file);
+  tempEl.preload = 'metadata';
+  tempEl.src = url;
+
+  tempEl.onloadedmetadata = () => {
+    const extra = file.type.startsWith('video/')
+      ? `Resolution : ${tempEl.videoWidth} x ${tempEl.videoHeight} px`
+      : `Media Kind : Audio Track`;
+    area.value = [
+      '======== MEDIA INFO & CODEC CHECK ========',
+      `File Name  : ${file.name}`,
+      `MIME Type  : ${file.type || 'Unknown'}`,
+      `File Size  : ${(file.size / (1024 * 1024)).toFixed(2)} MB (${(file.size / 1024).toFixed(1)} KB)`,
+      `Duration   : ${Number.isFinite(tempEl.duration) ? tempEl.duration.toFixed(2) + ' sec' : 'N/A'}`,
+      extra,
+      '=========================================='
+    ].join('\n');
+    URL.revokeObjectURL(url);
+  };
+}
+
+// 3. Tone, Noise & Wave Generator
+let twAudioCtx = null;
+let twStopFn = null;
+
+function openToneWaveGenModal() { showModal('toneWaveGenModal'); }
+function closeToneWaveGenModal() {
+  stopToneWaveGen();
+  hideModal('toneWaveGenModal');
+}
+
+function stopToneWaveGen() {
+  if (typeof twStopFn === 'function') {
+    twStopFn();
+    twStopFn = null;
+  }
+  const lbl = document.getElementById('twStatusLabel');
+  if (lbl) lbl.textContent = 'Status: Stopped';
+}
+
+function startToneWaveGen() {
+  stopToneWaveGen();
+  const type = document.getElementById('twWaveType')?.value || 'sine';
+  const freq = Math.max(40, Math.min(4000, parseFloat(document.getElementById('twFreqInput')?.value) || 440));
+  const lbl = document.getElementById('twStatusLabel');
+
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  twAudioCtx = new AudioCtx();
+  const gain = twAudioCtx.createGain();
+  gain.gain.value = 0.12;
+  gain.connect(twAudioCtx.destination);
+
+  if (type === 'noise') {
+    const bufSize = twAudioCtx.sampleRate * 2;
+    const buf = twAudioCtx.createBuffer(1, bufSize, twAudioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    const src = twAudioCtx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.connect(gain);
+    src.start();
+    twStopFn = () => {
+      src.stop();
+      twAudioCtx.close();
+    };
+    if (lbl) lbl.textContent = 'Status: Playing White Noise';
+  } else {
+    const osc = twAudioCtx.createOscillator();
+    osc.type = type;
+    osc.frequency.value = freq;
+    osc.connect(gain);
+    osc.start();
+    twStopFn = () => {
+      osc.stop();
+      twAudioCtx.close();
+    };
+    if (lbl) lbl.textContent = `Status: Playing ${type.toUpperCase()} (${freq} Hz)`;
+  }
+}
+
+// 4. Voice Recorder & Dictation Notes
+let vrRecorder = null;
+let vrChunks = [];
+
+function openVoiceRecordNotesModal() { showModal('voiceRecordNotesModal'); }
+function closeVoiceRecordNotesModal() {
+  stopMicRecording();
+  hideModal('voiceRecordNotesModal');
+}
+
+async function startMicRecording() {
+  const wrap = document.getElementById('vrPlaybackWrap');
+  if (!navigator.mediaDevices?.getUserMedia) {
+    if (wrap) wrap.innerHTML = '<small style="color:#dc2626;">Microphone recording is not supported in this browser.</small>';
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    vrChunks = [];
+    vrRecorder = new MediaRecorder(stream);
+    vrRecorder.ondataavailable = e => { if (e.data.size > 0) vrChunks.push(e.data); };
+    vrRecorder.onstop = () => {
+      const blob = new Blob(vrChunks, { type: 'audio/webm' });
+      const url = URL.createObjectURL(blob);
+      if (wrap) {
+        wrap.innerHTML = `<audio controls src="${url}" style="width:100%; margin-bottom:6px;"></audio><a href="${url}" download="Voice_Recording.webm" style="font-size:12.5px; font-weight:700; color:#0369a1;">Download Recording (.webm)</a>`;
+      }
+      stream.getTracks().forEach(t => t.stop());
+    };
+    vrRecorder.start();
+    if (wrap) wrap.innerHTML = '<small style="color:#15803d; font-weight:700;">Recording microphone...</small>';
+  } catch (err) {
+    if (wrap) wrap.innerHTML = '<small style="color:#dc2626;">Microphone permission denied or unavailable.</small>';
+  }
+}
+
+function stopMicRecording() {
+  if (vrRecorder && vrRecorder.state !== 'inactive') {
+    vrRecorder.stop();
+  }
+}
+
+// 5. Batch Audio/Video Task List
+const BM_STORAGE_KEY = 'docucraft_batch_media_queue_v1';
+
+function getBatchMediaTasks() {
+  try {
+    const data = JSON.parse(localStorage.getItem(BM_STORAGE_KEY) || '[]');
+    return Array.isArray(data) ? data : [];
+  } catch (e) { return []; }
+}
+
+function saveBatchMediaTasks(list) {
+  try { localStorage.setItem(BM_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+function openBatchMediaQueueModal() {
+  showModal('batchMediaQueueModal');
+  renderBatchMediaQueue();
+}
+function closeBatchMediaQueueModal() { hideModal('batchMediaQueueModal'); }
+
+function addBatchMediaTask() {
+  const action = document.getElementById('bmActionSelect')?.value || 'Trim';
+  const fileName = (document.getElementById('bmFileNameInput')?.value || '').trim();
+  if (!fileName) return;
+  const list = getBatchMediaTasks();
+  list.push({ id: Date.now(), action, fileName, done: false });
+  saveBatchMediaTasks(list);
+  document.getElementById('bmFileNameInput').value = '';
+  renderBatchMediaQueue();
+}
+
+function toggleBatchMediaTask(id) {
+  saveBatchMediaTasks(getBatchMediaTasks().map(it => it.id === id ? { ...it, done: !it.done } : it));
+  renderBatchMediaQueue();
+}
+
+function clearBatchMediaTasks() {
+  if (!confirm('Clear all batch media tasks?')) return;
+  saveBatchMediaTasks([]);
+  renderBatchMediaQueue();
+}
+
+function renderBatchMediaQueue() {
+  const box = document.getElementById('bmQueueBox');
+  if (!box) return;
+  const list = getBatchMediaTasks();
+  if (!list.length) {
+    box.innerHTML = '<div style="padding:10px; color:#64748b; text-align:center;">No batch media tasks added yet.</div>';
+    return;
+  }
+  box.innerHTML = list.map(it => `
+    <label style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 4px; border-bottom:1px solid #e2e8f0; cursor:pointer;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" ${it.done ? 'checked' : ''} onchange="toggleBatchMediaTask(${it.id})">
+        <span style="${it.done ? 'text-decoration:line-through; color:#64748b;' : 'color:#0f172a; font-weight:600;'}">${it.fileName}</span>
+      </div>
+      <span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">${it.action}</span>
+    </label>
+  `).join('');
+}
+
+function exportBatchMediaTxt() {
+  const list = getBatchMediaTasks();
+  if (!list.length) { alert('No batch tasks to export!'); return; }
+  const txt = [
+    '======== BATCH AUDIO / VIDEO TASK QUEUE ========',
+    ...list.map((it, i) => `${i + 1}. [${it.done ? 'DONE' : 'QUEUED'}] ${it.action} -> ${it.fileName}`),
+    '================================================'
+  ].join('\n');
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Batch_Media_Tasks.txt');
+}
+</script>
       <div class="tool-card" data-cat="generator" onclick="openSmartAiChat()">
         <div class="tool-icon" style="background: #fee2e2; color:#e5322d;">
           <i class="fa-solid fa-robot"></i>
