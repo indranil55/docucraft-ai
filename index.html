@@ -1160,6 +1160,440 @@ function downloadRentReceiptTxt() {
   triggerDownload(URL.createObjectURL(blob), 'Rent_Receipt.txt');
 }
 </script>
+      <!-- 1. Tool Cards (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="generator" onclick="openAffidavitDraftModal()">
+  <div class="tool-icon" style="background:#fef3c7; color:#b45309;"><i class="fa-solid fa-file-signature"></i></div>
+  <h3>Declaration Draft Helper <span class="badge-new">NEW</span></h3>
+  <p>Draft a clean self-declaration or statement offline and copy or download as text.</p>
+  <span class="tool-meta">Draft Statement &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="organize" onclick="openDocChecklistModal()">
+  <div class="tool-icon" style="background:#e0e7ff; color:#4338ca;"><i class="fa-solid fa-list-check"></i></div>
+  <h3>Document Checklist Maker <span class="badge-new">NEW</span></h3>
+  <p>Create a checklist of documents for forms or verification and download as text.</p>
+  <span class="tool-meta">Make Checklist &rarr;</span>
+</div>
+
+<div class="tool-card" data-cat="generator" onclick="openNoticeFormatModal()">
+  <div class="tool-icon" style="background:#fce7f3; color:#be185d;"><i class="fa-solid fa-envelope-open-text"></i></div>
+  <h3>Application / Notice Format <span class="badge-new">NEW</span></h3>
+  <p>Format formal applications, letters, or notices cleanly with date, subject, and body.</p>
+  <span class="tool-meta">Format Letter &rarr;</span>
+</div>
+
+<!-- 2. Modals (Add with other .calc-modal blocks) -->
+<div class="calc-modal" id="affidavitDraftModal" onclick="if(event.target === this) closeAffidavitDraftModal()">
+  <div class="calc-box" style="max-width:560px;">
+    <button class="calc-close" onclick="closeAffidavitDraftModal()">&times;</button>
+    <h3><i class="fa-solid fa-file-signature" style="color:#b45309;"></i> Declaration Draft Helper</h3>
+    <div class="calc-group">
+      <label>Full Name:</label>
+      <input type="text" id="afFullName" placeholder="Your full name">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Parent / Guardian Name:</label>
+        <input type="text" id="afGuardian" placeholder="Father/Mother/Guardian">
+      </div>
+      <div class="calc-group">
+        <label>Place:</label>
+        <input type="text" id="afPlace" placeholder="e.g. Purba Bardhaman">
+      </div>
+    </div>
+    <div class="calc-group">
+      <label>Address:</label>
+      <input type="text" id="afAddress" placeholder="Full residential address">
+    </div>
+    <div class="calc-group">
+      <label>Purpose / Declaration Statement:</label>
+      <textarea id="afPurpose" rows="3" placeholder="e.g. Name spelling / address / purpose declaration"></textarea>
+    </div>
+    <button class="calc-btn" onclick="generateAffidavitDraft()">Generate Draft</button>
+    <textarea id="afOutputArea" rows="8" style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px;"></textarea>
+    <button type="button" onclick="downloadAffidavitDraft()" class="calc-btn" style="background:#0f172a; margin-top:8px;">Download Draft (.txt)</button>
+  </div>
+</div>
+
+<div class="calc-modal" id="docChecklistModal" onclick="if(event.target === this) closeDocChecklistModal()">
+  <div class="calc-box" style="max-width:560px;">
+    <button class="calc-close" onclick="closeDocChecklistModal()">&times;</button>
+    <h3><i class="fa-solid fa-list-check" style="color:#4338ca;"></i> Document Checklist Maker</h3>
+    <div class="calc-group">
+      <label>Checklist Title:</label>
+      <input type="text" id="chkTitleInput" placeholder="e.g. Application & Verification Checklist">
+    </div>
+    <div class="calc-group">
+      <label>Documents (one item per line):</label>
+      <textarea id="chkItemsInput" rows="6" placeholder="Photo ID copy&#10;Address proof&#10;Marksheets / Certificates&#10;Passport size photos"></textarea>
+    </div>
+    <button class="calc-btn" onclick="generateChecklistText()">Build Checklist</button>
+    <textarea id="chkOutputArea" rows="7" readonly style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px;"></textarea>
+    <button type="button" onclick="downloadChecklistTxt()" class="calc-btn" style="background:#0f172a; margin-top:8px;">Download Checklist (.txt)</button>
+  </div>
+</div>
+
+<div class="calc-modal" id="noticeFormatModal" onclick="if(event.target === this) closeNoticeFormatModal()">
+  <div class="calc-box" style="max-width:560px;">
+    <button class="calc-close" onclick="closeNoticeFormatModal()">&times;</button>
+    <h3><i class="fa-solid fa-envelope-open-text" style="color:#be185d;"></i> Application / Notice Format</h3>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="calc-group">
+        <label>Format Type:</label>
+        <select id="ntTypeSelect">
+          <option value="APPLICATION">Application / Letter</option>
+          <option value="NOTICE">Notice / Circular</option>
+        </select>
+      </div>
+      <div class="calc-group">
+        <label>To / Recipient:</label>
+        <input type="text" id="ntRecipient" placeholder="e.g. The Manager / Principal">
+      </div>
+    </div>
+    <div class="calc-group">
+      <label>Subject:</label>
+      <input type="text" id="ntSubject" placeholder="Subject line">
+    </div>
+    <div class="calc-group">
+      <label>Main Content / Details:</label>
+      <textarea id="ntBody" rows="4" placeholder="Write the main message or details here..."></textarea>
+    </div>
+    <div class="calc-group">
+      <label>Sender Name &amp; Sign-off:</label>
+      <input type="text" id="ntSender" placeholder="Your name">
+    </div>
+    <button class="calc-btn" onclick="generateNoticeFormat()">Format Document</button>
+    <textarea id="ntOutputArea" rows="8" style="width:100%; margin-top:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px;"></textarea>
+    <button type="button" onclick="downloadNoticeFormat()" class="calc-btn" style="background:#0f172a; margin-top:8px;">Download Format (.txt)</button>
+  </div>
+</div>
+
+<!-- 3. Script (Add with other script blocks in index.html) -->
+<script>
+function openAffidavitDraftModal() { showModal('affidavitDraftModal'); }
+function closeAffidavitDraftModal() { hideModal('affidavitDraftModal'); }
+function openDocChecklistModal() { showModal('docChecklistModal'); }
+function closeDocChecklistModal() { hideModal('docChecklistModal'); }
+function openNoticeFormatModal() { showModal('noticeFormatModal'); }
+function closeNoticeFormatModal() { hideModal('noticeFormatModal'); }
+
+function generateAffidavitDraft() {
+  const name = document.getElementById('afFullName')?.value.trim() || '[Full Name]';
+  const guardian = document.getElementById('afGuardian')?.value.trim() || '[Guardian Name]';
+  const place = document.getElementById('afPlace')?.value.trim() || '[Place]';
+  const address = document.getElementById('afAddress')?.value.trim() || '[Address]';
+  const purpose = document.getElementById('afPurpose')?.value.trim() || '[Purpose / Statement]';
+  const today = new Date().toLocaleDateString('en-IN');
+
+  const draft = [
+    'DECLARATION / SELF-STATEMENT DRAFT',
+    '------------------------------------------------------------',
+    `I, ${name}, son/daughter/ward of ${guardian}, residing at`,
+    `${address}, do hereby solemnly declare and state as follows:`,
+    '',
+    `1. That this draft relates to: ${purpose}.`,
+    '2. That the statements made above are true and correct to the',
+    '   best of my knowledge and belief.',
+    '',
+    `Place : ${place}`,
+    `Date  : ${today}`,
+    '',
+    `Signature : ______________________ (${name})`,
+    'Note: Draft helper only; verify legal/notary requirements separately.'
+  ].join('\n');
+
+  const area = document.getElementById('afOutputArea');
+  if (area) area.value = draft;
+}
+
+function downloadAffidavitDraft() {
+  const area = document.getElementById('afOutputArea');
+  if (!area || !area.value.trim()) generateAffidavitDraft();
+  const blob = new Blob([area.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Declaration_Draft.txt');
+}
+
+function generateChecklistText() {
+  const title = document.getElementById('chkTitleInput')?.value.trim() || 'Document Checklist';
+  const rawLines = (document.getElementById('chkItemsInput')?.value || '').split(/\r?\n/);
+  const items = rawLines.map(line => line.trim()).filter(Boolean);
+
+  const formatted = [
+    title.toUpperCase(),
+    '========================================',
+    ...(items.length ? items.map((item, idx) => `[ ] ${idx + 1}. ${item}`) : ['[ ] 1. Add document item']),
+    '========================================',
+    `Generated on: ${new Date().toLocaleDateString('en-IN')}`
+  ].join('\n');
+
+  const area = document.getElementById('chkOutputArea');
+  if (area) area.value = formatted;
+}
+
+function downloadChecklistTxt() {
+  const area = document.getElementById('chkOutputArea');
+  if (!area || !area.value.trim()) generateChecklistText();
+  const blob = new Blob([area.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Document_Checklist.txt');
+}
+
+function generateNoticeFormat() {
+  const docType = document.getElementById('ntTypeSelect')?.value || 'APPLICATION';
+  const recipient = document.getElementById('ntRecipient')?.value.trim() || '[Recipient]';
+  const subject = document.getElementById('ntSubject')?.value.trim() || '[Subject]';
+  const body = document.getElementById('ntBody')?.value.trim() || '[Write details here]';
+  const sender = document.getElementById('ntSender')?.value.trim() || '[Sender Name]';
+  const dateStr = new Date().toLocaleDateString('en-IN');
+
+  const text = [
+    `======================= ${docType} =======================`,
+    `Date    : ${dateStr}`,
+    `To      : ${recipient}`,
+    `Subject : ${subject}`,
+    '------------------------------------------------------------',
+    '',
+    body,
+    '',
+    'Sincerely,',
+    sender,
+    '============================================================'
+  ].join('\n');
+
+  const area = document.getElementById('ntOutputArea');
+  if (area) area.value = text;
+}
+
+function downloadNoticeFormat() {
+  const area = document.getElementById('ntOutputArea');
+  if (!area || !area.value.trim()) generateNoticeFormat();
+  const blob = new Blob([area.value], { type: 'text/plain;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'Formatted_Document.txt');
+}
+</script>
+      <!-- 1. Tool Card (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="generator" onclick="openCodeCompilerModal()">
+  <div class="tool-icon" style="background:#0f172a; color:#38bdf8;"><i class="fa-solid fa-code"></i></div>
+  <h3>HTML / CSS / JS Compiler <span class="badge-new">NEW</span></h3>
+  <p>Write, run, and preview HTML, CSS, and JavaScript live with console output.</p>
+  <span class="tool-meta">Open Compiler &rarr;</span>
+</div>
+
+<!-- 2. Modal (Add with other .calc-modal blocks) -->
+<div class="calc-modal" id="codeCompilerModal" onclick="if(event.target === this) closeCodeCompilerModal()">
+  <div class="calc-box" style="max-width:860px; width:96%; background:#0b0f19; color:#f8fafc; border:1px solid #1e293b;">
+    <button class="calc-close" onclick="closeCodeCompilerModal()" style="color:#94a3b8;">&times;</button>
+    <h3 style="color:#f8fafc;"><i class="fa-solid fa-code" style="color:#38bdf8;"></i> HTML / CSS / JS Live Compiler</h3>
+
+    <!-- Tabs & Action Buttons -->
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="cc-tab-btn active" data-lang="html" onclick="switchCompilerTab('html', this)" style="padding:6px 12px; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#60a5fa; font-weight:600; font-size:12.5px;">index.html</button>
+        <button type="button" class="cc-tab-btn" data-lang="css" onclick="switchCompilerTab('css', this)" style="padding:6px 12px; border-radius:6px; border:1px solid #1e293b; background:#0f172a; color:#94a3b8; font-weight:600; font-size:12.5px;">style.css</button>
+        <button type="button" class="cc-tab-btn" data-lang="js" onclick="switchCompilerTab('js', this)" style="padding:6px 12px; border-radius:6px; border:1px solid #1e293b; background:#0f172a; color:#94a3b8; font-weight:600; font-size:12.5px;">script.js</button>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" onclick="runCompilerCode()" style="padding:6px 12px; border-radius:6px; border:none; background:#16a34a; color:#fff; font-weight:700; font-size:12.5px;">&#9654; Run</button>
+        <button type="button" onclick="copyCompilerCode()" style="padding:6px 10px; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-weight:600; font-size:12px;">Copy</button>
+        <button type="button" onclick="downloadCompilerHtml()" style="padding:6px 10px; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-weight:600; font-size:12px;">Download</button>
+        <button type="button" onclick="resetCompilerCode()" style="padding:6px 10px; border-radius:6px; border:none; background:#7f1d1d; color:#fecaca; font-weight:600; font-size:12px;">Reset</button>
+      </div>
+    </div>
+
+    <!-- Editor + Preview Grid (Responsive for Mobile & Laptop) -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px;">
+      <!-- Code Editor -->
+      <div style="display:flex; flex-direction:column;">
+        <label style="font-size:11.5px; color:#94a3b8; margin-bottom:4px;">Code Editor</label>
+        <textarea id="ccEditorArea" spellcheck="false" oninput="saveCompilerDraft()" style="width:100%; height:260px; background:#111827; color:#e2e8f0; border:1px solid #334155; border-radius:8px; padding:12px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; line-height:1.5; resize:vertical;"></textarea>
+      </div>
+
+      <!-- Live Preview + Console -->
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div>
+          <label style="font-size:11.5px; color:#94a3b8; margin-bottom:4px; display:block;">Live Preview</label>
+          <iframe id="ccPreviewFrame" sandbox="allow-scripts" style="width:100%; height:180px; background:#ffffff; border:1px solid #334155; border-radius:8px;"></iframe>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+            <label style="font-size:11.5px; color:#94a3b8;">Console Output</label>
+            <button type="button" onclick="clearCompilerConsole()" style="background:none; border:none; color:#38bdf8; font-size:11px; cursor:pointer;">Clear</button>
+          </div>
+          <div id="ccConsoleBox" style="height:68px; overflow-y:auto; background:#090d16; border:1px solid #1e293b; border-radius:8px; padding:6px 10px; font-family:monospace; font-size:11.5px; color:#cbd5e1;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Script (Add with other script blocks in index.html) -->
+<script>
+const CC_STORAGE_KEY = 'docucraft_compiler_v1';
+const CC_DEFAULTS = {
+  html: `<div class="box">
+  <h2>Hello World!</h2>
+  <p id="msg">Click the button to test JS.</p>
+  <button id="btn">Click Me</button>
+</div>`,
+  css: `.box {
+  font-family: system-ui, sans-serif;
+  text-align: center;
+  padding: 18px;
+  color: #0f172a;
+}
+button {
+  padding: 8px 16px;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}`,
+  js: `let count = 0;
+document.getElementById('btn').onclick = function() {
+  count++;
+  document.getElementById('msg').textContent = 'Clicked ' + count + ' times!';
+  console.log('Count:', count);
+};
+console.log('Ready!');`
+};
+
+let ccFiles = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CC_STORAGE_KEY) || 'null');
+    if (saved && typeof saved.html === 'string' && typeof saved.css === 'string' && typeof saved.js === 'string') {
+      return saved;
+    }
+  } catch (e) {}
+  return { ...CC_DEFAULTS };
+})();
+
+let ccActiveLang = 'html';
+
+function openCodeCompilerModal() {
+  showModal('codeCompilerModal');
+  const ed = document.getElementById('ccEditorArea');
+  if (ed) ed.value = ccFiles[ccActiveLang] || '';
+  runCompilerCode();
+}
+
+function closeCodeCompilerModal() {
+  hideModal('codeCompilerModal');
+}
+
+function saveCompilerDraft() {
+  const ed = document.getElementById('ccEditorArea');
+  if (ed) ccFiles[ccActiveLang] = ed.value;
+  try { localStorage.setItem(CC_STORAGE_KEY, JSON.stringify(ccFiles)); } catch (e) {}
+}
+
+function switchCompilerTab(lang, btn) {
+  saveCompilerDraft();
+  ccActiveLang = lang;
+  document.querySelectorAll('.cc-tab-btn').forEach(b => {
+    b.style.background = '#0f172a';
+    b.style.color = '#94a3b8';
+    b.style.borderColor = '#1e293b';
+    b.classList.remove('active');
+  });
+  if (btn) {
+    btn.style.background = '#1e293b';
+    btn.style.color = '#60a5fa';
+    btn.style.borderColor = '#334155';
+    btn.classList.add('active');
+  }
+  const ed = document.getElementById('ccEditorArea');
+  if (ed) ed.value = ccFiles[ccActiveLang] || '';
+}
+
+function clearCompilerConsole() {
+  const box = document.getElementById('ccConsoleBox');
+  if (box) box.innerHTML = '';
+}
+
+function appendCompilerLog(text, type) {
+  const box = document.getElementById('ccConsoleBox');
+  if (!box) return;
+  const div = document.createElement('div');
+  div.style.color = type === 'error' ? '#f87171' : type === 'warn' ? '#fbbf24' : '#e2e8f0';
+  div.textContent = (type === 'error' ? '✖ ' : '› ') + text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function runCompilerCode() {
+  saveCompilerDraft();
+  clearCompilerConsole();
+  const safeJs = (ccFiles.js || '').replace(/<\/script>/gi, '<\\/script>');
+  const doc = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>${ccFiles.css || ''}</style>
+</head>
+<body>
+  ${ccFiles.html || ''}
+  <script>
+    (function() {
+      const send = (type, args) => {
+        const msg = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+        parent.postMessage({ source: 'docucraft-cc', type, msg }, '*');
+      };
+      console.log = (...a) => send('log', a);
+      console.warn = (...a) => send('warn', a);
+      console.error = (...a) => send('error', a);
+      window.onerror = (m, u, l) => send('error', [m + ' (Line ' + l + ')']);
+    })();
+  <\/script>
+  <script>${safeJs}<\/script>
+</body>
+</html>`;
+  const frame = document.getElementById('ccPreviewFrame');
+  if (frame) frame.srcdoc = doc;
+}
+
+window.addEventListener('message', (e) => {
+  if (e.data && e.data.source === 'docucraft-cc') {
+    appendCompilerLog(e.data.msg, e.data.type);
+  }
+});
+
+function copyCompilerCode() {
+  const val = document.getElementById('ccEditorArea')?.value || '';
+  if (!val.trim()) return;
+  navigator.clipboard.writeText(val);
+  alert(ccActiveLang.toUpperCase() + ' code copied!');
+}
+
+function downloadCompilerHtml() {
+  saveCompilerDraft();
+  const safeJs = (ccFiles.js || '').replace(/<\/script>/gi, '<\\/script>');
+  const full = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocuCraft AI Project</title>
+  <style>\n${ccFiles.css || ''}\n</style>
+</head>
+<body>
+${ccFiles.html || ''}
+<script>\n${safeJs}\n<\/script>
+</body>
+</html>`;
+  const blob = new Blob([full], { type: 'text/html;charset=utf-8' });
+  triggerDownload(URL.createObjectURL(blob), 'project.html');
+}
+
+function resetCompilerCode() {
+  if (!confirm('Reset HTML, CSS, and JS to starter code?')) return;
+  ccFiles = { ...CC_DEFAULTS };
+  const ed = document.getElementById('ccEditorArea');
+  if (ed) ed.value = ccFiles[ccActiveLang];
+  saveCompilerDraft();
+  runCompilerCode();
+}
+</script>
       <div class="tool-card" data-cat="generator" onclick="openSmartAiChat()">
         <div class="tool-icon" style="background: #fee2e2; color:#e5322d;">
           <i class="fa-solid fa-robot"></i>
