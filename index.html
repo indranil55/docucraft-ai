@@ -6315,8 +6315,12 @@ function executeVoiceCommand(transcript) {
 
   const openAndSpeak = (enMsg, bnMsg, hiMsg, actionFn) => {
     const msg = isBengali ? bnMsg : (isHindi ? hiMsg : enMsg);
-    speakResponse(msg, respLang);
-    if (typeof actionFn === 'function') actionFn();
+    if (typeof speakResponse === 'function') {
+      speakResponse(msg, respLang);
+    }
+    if (typeof actionFn === 'function') {
+      actionFn();
+    }
   };
 
 // 1. PDF Conversion & Organization Tools
