@@ -6645,12 +6645,7 @@ function startVoice() {
         filterCategory('cyber', cyberTab);
       }
 
-      ['click', 'touchstart'].forEach(evt => {
-        window.addEventListener(evt, triggerFirstInteractionVoice, { once: true });
-      });
-    });
-
-    function triggerDownload(blobUrl, filename) {
+      function triggerDownload(blobUrl, filename) {
       const a = document.createElement('a');
       a.href = blobUrl;
       a.download = filename;
@@ -8472,5 +8467,5 @@ function shareWebsite() {
     }[tag]));
   }
 </script>
-  </body>
+</body>
 </html>
