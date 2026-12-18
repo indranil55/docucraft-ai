@@ -7891,24 +7891,48 @@ function generateResumeA4(type) {
       out.textContent = `Square Feet: ${(val * 720).toFixed(2)} sq ft`;
     }
 
-    function executeLifeStatsCalc() {
-      const dob = new Date(document.getElementById('lifeDob').value);
-      const days = Math.floor((new Date() - dob) / (1000 * 60 * 60 * 24));
-      const out = document.getElementById('lifeStatsOutput');
-      out.style.display = 'block';
-      out.textContent = `Total Days Lived: ${days.toLocaleString()} days`;
-    }
+    function setCalcResult(id, text) {
+  const out = document.getElementById(id);
+  if (!out) return;
+  out.style.display = 'block';
+  out.textContent = text;
+}
 
-    function executeGradeCalc() {
-      const arr = document.getElementById('gradeMarksList').value.split(',').map(m => parseFloat(m.trim())).filter(n => !isNaN(n));
-      const avg = arr.reduce((a,b)=>a+b,0) / arr.length;
-      const out = document.getElementById('gradeOutput');
-      out.style.display = 'block';
-      out.textContent = `Average Marks: ${avg.toFixed(2)}`;
-    }
+function executeLifeStatsCalc() {
+  const rawDob = document.getElementById('lifeDob')?.value;
+  const dob = rawDob ? new Date(rawDob) : null;
 
-    function executeWaterCalc() { document.getElementById('waterOutput').style.display = 'block'; document.getElementById('waterOutput').textContent = `Daily Target: ${(parseFloat(document.getElementById('waterWeight').value || 60) * 0.033).toFixed(2)} Liters`; }
-    
+  if (!dob || Number.isNaN(dob.getTime())) {
+    setCalcResult('lifeStatsOutput', 'Please select a valid date of birth.');
+    return;
+  }
+
+  const days = Math.max(0, Math.floor((Date.now() - dob.getTime()) / (1000 * 60 * 60 * 24)));
+  setCalcResult('lifeStatsOutput', `Total Days Lived: ${days.toLocaleString()} days`);
+}
+
+function executeGradeCalc() {
+  const rawMarks = document.getElementById('gradeMarksList')?.value || '';
+  const arr = rawMarks
+    .split(',')
+    .map((m) => parseFloat(m.trim()))
+    .filter((n) => Number.isFinite(n));
+
+  if (arr.length === 0) {
+    setCalcResult('gradeOutput', 'Please enter valid comma-separated marks.');
+    return;
+  }
+
+  const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
+  setCalcResult('gradeOutput', `Average Marks: ${avg.toFixed(2)}`);
+}
+
+function executeWaterCalc() {
+  const rawWeight = parseFloat(document.getElementById('waterWeight')?.value || '60');
+  const weight = Number.isFinite(rawWeight) && rawWeight > 0 ? rawWeight : 60;
+  const liters = (weight * 0.033).toFixed(2);
+  setCalcResult('waterOutput', `Daily Target: ${liters} Liters`);
+}
     function executeDateDiffCalc() {
       const d1 = new Date(document.getElementById('dateDiffStart').value);
       const d2 = new Date(document.getElementById('dateDiffEnd').value);
