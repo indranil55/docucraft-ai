@@ -199,3 +199,35 @@ function closeSmartAiChat() {
     } catch(e) {}
   }
 }
+
+function closeSmartAiChat() {
+  const modal = document.getElementById('smartAiChatModal');
+  if (modal) {
+    modal.style.display = 'none';
+    document.body.classList.remove('modal-open');
+    try {
+      history.replaceState(null, '', window.location.pathname);
+    } catch(e) {}
+  }
+}
+
+if (typeof window.openResumeMakerModal !== 'function') {
+  window.openResumeMakerModal = function () {
+    const modal = document.getElementById('resumeMakerModal');
+    if (modal) {
+      if (typeof showModal === 'function') {
+        showModal('resumeMakerModal');
+      } else {
+        modal.style.display = 'flex';
+      }
+      return;
+    }
+
+    if (typeof launchTool === 'function') {
+      launchTool('resume-maker');
+      return;
+    }
+
+    alert('Resume Maker is currently unavailable. Please check the modal setup.');
+  };
+}
