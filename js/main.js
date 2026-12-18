@@ -13,144 +13,162 @@ function safeFirebaseInit(initFn) {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  console.log("DocuCraftAI Main Script Initialized.");
-  initCategoryFilter();
-  initDropzoneHandlers();
-  if (typeof updateHeaderAuthUI === 'function') {
-    updateHeaderAuthUI();
+function closeAllOpenModals() {
+  let modalWasClosed = false;
+
+  const selectors = [
+    '#workspaceOverlay',
+    '#smartAiChatModal',
+    '#resumeMakerModal',
+    '.calc-modal',
+    '.modal',
+    '.popup-overlay'
+  ];
+
+  document.querySelectorAll(selectors.join(',')).forEach((modal) => {
+    if (!modal) return;
+    const display = window.getComputedStyle(modal).display;
+    if (display === 'flex' || display === 'block' || modal.classList.contains('open')) {
+      modal.style.display = 'none';
+      modal.classList.remove('open', 'active');
+      modalWasClosed = true;
+    }
+  });
+
+  if (typeof closeWorkspace === 'function') {
+    try {
+      closeWorkspace();
+    } catch (e) {}
   }
 
-  // FIX: Universal robust history popstate handler for ALL modals, tools, overlays & widgets across the site
-  window.addEventListener('popstate', function(event) {
-    let modalWasClosed = false;
-
-    // 1. Close Workspace Overlay if open
-    const workspaceOverlay = document.getElementById('workspaceOverlay');
-    if (workspaceOverlay && (workspaceOverlay.style.display === 'flex' || workspaceOverlay.style.display === 'block')) {
-      workspaceOverlay.style.display = 'none';
-      modalWasClosed = true;
+  if (modalWasClosed) {
+    if (typeof unlockPageScroll === 'function') {
+      unlockPageScroll();
+    } else {
+      document.body.style.overflow = '';
     }
+    document.body.classList.remove('modal-open');
+  }
 
-    // 2. Close Smart AI Chat Modal if open
-    const aiModal = document.getElementById('smartAiChatModal');
-    if (aiModal && (aiModal.style.display === 'flex' || aiModal.style.display === 'block')) {
-      aiModal.style.display = 'none';
-      modalWasClosed = true;
-    }
+  if (window.location.hash || window.location.href.includes('#')) {
+    try {
+      history.replaceState(null, '', window.location.pathname);
+    } catch (e) {}
+  }
 
-    // 3. Close any other open modals or calculator popups (.calc-modal or general modals)
-    const openModals = document.querySelectorAll('.calc-modal, .modal, .popup-overlay');
-    openModals.forEach(modal => {
-      if (modal && (modal.style.display === 'flex' || modal.style.display === 'block')) {
-        modal.style.display = 'none';
-        modalWasClosed = true;
-      }
-    });
+  return modalWasClosed;
+}
 
-    // 4. Safely trigger workspace close function if available
-    if (typeof closeWorkspace === 'function') {
-      try { closeWorkspace(); } catch(e) {}
-    }
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('DocuCraftAI Main Script Initialized.');
+  initCategoryFilter();
+  initDropzoneHandlers();
 
-    if (modalWasClosed) {
-      if (typeof unlockPageScroll === 'function') {
-        unlockPageScroll();
-      } else {
-        document.body.style.overflow = '';
-      }
+  if (typeof updateHeaderAuthUI === 'function') {
+    safeFirebaseInit(() => updateHeaderAuthUI());
+  }
+
+  document.addEventListener('click', (e) => {
+    const closeBtn = e.target.closest('[data-close-modal], .modal-close, .close-modal');
+    if (!closeBtn) return;
+
+    const modal = closeBtn.closest(
+      '#resumeMakerModal, #smartAiChatModal, #workspaceOverlay, .calc-modal, .modal, .popup-overlay'
+    );
+    if (modal) {
+      modal.style.display = 'none';
+      modal.classList.remove('open', 'active');
       document.body.classList.remove('modal-open');
+      document.body.style.overflow = '';
     }
+  });
 
-    // Always ensure URL hash/state is cleaned up so browser stays strictly on site home
-    if (window.location.hash || window.location.href.includes('#')) {
-      try {
-        history.replaceState(null, '', window.location.pathname);
-      } catch(e) {}
-    }
+  window.addEventListener('popstate', () => {
+    closeAllOpenModals();
   });
 });
 
 function initCategoryFilter() {
   const buttons = document.querySelectorAll('.filter-btn');
-  buttons.forEach(btn => {
+  buttons.forEach((btn) => {
     btn.addEventListener('click', (e) => {
-      buttons.forEach(b => b.classList.remove('active'));
-      e.target.classList.add('active');
+      const currentBtn = e.currentTarget || btn;
+      buttons.forEach((b) => b.classList.remove('active'));
+      currentBtn.classList.add('active');
     });
   });
 }
 
-function filterCategory(cat, btn) {
+function filterCategory(cat) {
   const cards = document.querySelectorAll('.tool-card');
-  cards.forEach(card => {
-    if (cat === 'all' || card.getAttribute('data-cat') === cat) {
-      card.style.display = 'flex';
-    } else {
-      card.style.display = 'none';
-    }
+  cards.forEach((card) => {
+    const matches = cat === 'all' || card.getAttribute('data-cat') === cat;
+    card.style.display = matches ? 'flex' : 'none';
   });
+}
+
+function handleSelectedFiles(fileList, fileInput) {
+  if (!checkUserAccess(typeof activeTool !== 'undefined' ? activeTool : '')) return;
+  const files = fileList ? Array.from(fileList) : [];
+  if (files.length === 0) return;
+
+  window.selectedFiles = Array.isArray(window.selectedFiles) ? window.selectedFiles : [];
+
+  if (fileInput && fileInput.hasAttribute('multiple')) {
+    const uniqueFiles = files.filter(
+      (nf) => !window.selectedFiles.some((sf) => sf.name === nf.name && sf.size === nf.size)
+    );
+    window.selectedFiles = [...window.selectedFiles, ...uniqueFiles];
+  } else {
+    window.selectedFiles = files;
+  }
+
+  if (typeof renderFileList === 'function') renderFileList();
+  triggerFileSuccessAnimation(`${window.selectedFiles.length} file(s) selected`);
 }
 
 function initDropzoneHandlers() {
   const dropzone = document.getElementById('wsDropzone');
   const fileInput = document.getElementById('wsFileInput');
+  if (!dropzone || !fileInput) return;
 
-  if (dropzone && fileInput) {
-    ['dragenter', 'dragover'].forEach(eventName => {
-      dropzone.addEventListener(eventName, (e) => {
+  ['dragenter', 'dragover'].forEach((eventName) => {
+    dropzone.addEventListener(
+      eventName,
+      (e) => {
         e.preventDefault();
         e.stopPropagation();
         dropzone.classList.add('dragover');
-      }, false);
-    });
+      },
+      false
+    );
+  });
 
-    ['dragleave', 'drop'].forEach(eventName => {
-      dropzone.addEventListener(eventName, (e) => {
+  ['dragleave', 'drop'].forEach((eventName) => {
+    dropzone.addEventListener(
+      eventName,
+      (e) => {
         e.preventDefault();
         e.stopPropagation();
         dropzone.classList.remove('dragover');
-      }, false);
-    });
+      },
+      false
+    );
+  });
 
-    dropzone.addEventListener('drop', (e) => {
-      if (!checkUserAccess(typeof activeTool !== 'undefined' ? activeTool : '')) return;
-      const dt = e.dataTransfer;
-      const files = dt.files;
-      if (files.length > 0) {
-        if (fileInput.hasAttribute('multiple')) {
-          const newFiles = Array.from(files);
-          const uniqueFiles = newFiles.filter(nf => !selectedFiles.some(sf => sf.name === nf.name && sf.size === nf.size));
-          selectedFiles = [...selectedFiles, ...uniqueFiles];
-        } else {
-          selectedFiles = Array.from(files);
-        }
-        if (typeof renderFileList === 'function') renderFileList();
-        triggerFileSuccessAnimation(`${selectedFiles.length} file(s) selected`);
-      }
-    });
+  dropzone.addEventListener('drop', (e) => {
+    handleSelectedFiles(e.dataTransfer?.files, fileInput);
+  });
 
-    fileInput.addEventListener('change', (e) => {
-      if (!checkUserAccess(typeof activeTool !== 'undefined' ? activeTool : '')) return;
-      if (e.target.files.length > 0) {
-        if (fileInput.hasAttribute('multiple')) {
-          const newFiles = Array.from(e.target.files);
-          const uniqueFiles = newFiles.filter(nf => !selectedFiles.some(sf => sf.name === nf.name && sf.size === nf.size));
-          selectedFiles = [...selectedFiles, ...uniqueFiles];
-        } else {
-          selectedFiles = Array.from(e.target.files);
-        }
-        if (typeof renderFileList === 'function') renderFileList();
-        triggerFileSuccessAnimation(`${selectedFiles.length} file(s) selected`);
-      }
-    });
-  }
+  fileInput.addEventListener('change', (e) => {
+    handleSelectedFiles(e.target?.files, fileInput);
+  });
 }
 
 function triggerFileSuccessAnimation(msg) {
   const dropText = document.getElementById('wsDropText');
   const dropzone = document.getElementById('wsDropzone');
-  
+
   if (dropzone && dropText) {
     dropzone.classList.add('dropzone-success');
     dropText.innerHTML = `<i class="fa-solid fa-circle-check" style="color: #10b981; margin-right: 6px;"></i> ${msg}`;
@@ -160,14 +178,14 @@ function triggerFileSuccessAnimation(msg) {
   }
 }
 
-function checkUserAccess(toolKey) {
+function checkUserAccess() {
   return true;
 }
 
 const originalLaunchTool = window.launchTool;
 
 function handleBackdropClick(event) {
-  if (event.target.id === 'workspaceOverlay') {
+  if (event.target && event.target.id === 'workspaceOverlay') {
     event.stopPropagation();
     event.preventDefault();
     return false;
@@ -175,17 +193,15 @@ function handleBackdropClick(event) {
 }
 
 function openSmartAiChat() {
-  if (!checkUserAccess('aiChat')) {
-    return;
-  }
+  if (!checkUserAccess('aiChat')) return;
   const modal = document.getElementById('smartAiChatModal');
   if (modal) {
     modal.style.display = 'flex';
     document.body.classList.add('modal-open');
     try {
-      const chatStateUrl = window.location.pathname + '#tool-aiChat';
+      const chatStateUrl = `${window.location.pathname}#tool-aiChat`;
       history.pushState({ modalOpen: true }, '', chatStateUrl);
-    } catch(e) {}
+    } catch (e) {}
   }
 }
 
@@ -193,28 +209,30 @@ function closeSmartAiChat() {
   const modal = document.getElementById('smartAiChatModal');
   if (modal) {
     modal.style.display = 'none';
+    modal.classList.remove('open', 'active');
     document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
     try {
       history.replaceState(null, '', window.location.pathname);
-    } catch(e) {}
+    } catch (e) {}
   }
 }
 
-function closeSmartAiChat() {
-  const modal = document.getElementById('smartAiChatModal');
+function closeResumeMakerModal() {
+  const modal = document.getElementById('resumeMakerModal');
   if (modal) {
     modal.style.display = 'none';
-    document.body.classList.remove('modal-open');
-    try {
-      history.replaceState(null, '', window.location.pathname);
-    } catch(e) {}
+    modal.classList.remove('open', 'active');
   }
+  document.body.classList.remove('modal-open');
+  document.body.style.overflow = '';
 }
 
 if (typeof window.openResumeMakerModal !== 'function') {
   window.openResumeMakerModal = function () {
     const modal = document.getElementById('resumeMakerModal');
     if (modal) {
+      document.body.classList.add('modal-open');
       if (typeof showModal === 'function') {
         showModal('resumeMakerModal');
       } else {
