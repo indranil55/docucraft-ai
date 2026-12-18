@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+  if (typeof window.triggerFirstInteractionVoice !== 'function') {
+    window.triggerFirstInteractionVoice = function () {};
+  }
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, interactive-widget=resizes-content"> 
   <title>DocuCraft AI ⚡ Fast PDF Tools, Photo Resizer & Daily Utilities</title>
