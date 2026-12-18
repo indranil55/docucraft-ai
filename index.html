@@ -4683,6 +4683,187 @@ function exportBatchMediaTxt() {
   triggerDownload(URL.createObjectURL(blob), 'Batch_Media_Tasks.txt');
 }
 </script>
+      <!-- 1. Tool Card (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="generator" onclick="openVideoLinkDownloaderModal()">
+  <div class="tool-icon" style="background:#fee2e2; color:#dc2626;"><i class="fa-solid fa-cloud-arrow-down"></i></div>
+  <h3>Video Link Downloader &amp; Inspector <span class="badge-new">NEW</span></h3>
+  <p>Paste direct video links (.mp4/.webm) to download, or inspect YouTube &amp; Instagram URLs.</p>
+  <span class="tool-meta">Check / Download &rarr;</span>
+</div>
+
+<!-- 2. Modal (Add with other .calc-modal blocks) -->
+<div class="calc-modal" id="videoLinkDownloaderModal" onclick="if(event.target === this) closeVideoLinkDownloaderModal()">
+  <div class="calc-box" style="max-width:600px;">
+    <button class="calc-close" onclick="closeVideoLinkDownloaderModal()">&times;</button>
+    <h3><i class="fa-solid fa-cloud-arrow-down" style="color:#dc2626;"></i> Video Link Downloader &amp; Inspector</h3>
+
+    <div class="calc-group">
+      <label>Paste Video Link (Direct MP4/WebM, YouTube, Instagram):</label>
+      <input type="url" id="vldUrlInput" placeholder="https://...">
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button type="button" class="calc-btn" onclick="checkAndPrepareVideoLink()">Check / Download Link</button>
+      <button type="button" class="calc-btn" style="background:#475569; margin-top:0;" onclick="clearVideoLinkDownloader()">Clear</button>
+    </div>
+
+    <div id="vldPreviewArea" style="margin-top:12px;"></div>
+
+    <textarea id="vldStatusBox" rows="5" readonly style="width:100%; margin-top:10px; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-family:monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" onclick="copyVideoLinkStatus()" class="calc-btn" style="background:#16a34a; margin-top:0;">Copy Info</button>
+      <button type="button" onclick="downloadVideoLinkInfoTxt()" class="calc-btn" style="background:#0f172a; margin-top:0;">Download (.txt)</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Script (Add with other script blocks in index.html) -->
+<script>
+function openVideoLinkDownloaderModal() {
+  if (typeof showModal === 'function') showModal('videoLinkDownloaderModal');
+  else document.getElementById('videoLinkDownloaderModal').style.display = 'flex';
+}
+
+function closeVideoLinkDownloaderModal() {
+  if (typeof hideModal === 'function') hideModal('videoLinkDownloaderModal');
+  else document.getElementById('videoLinkDownloaderModal').style.display = 'none';
+}
+
+function clearVideoLinkDownloader() {
+  const input = document.getElementById('vldUrlInput');
+  const box = document.getElementById('vldStatusBox');
+  const preview = document.getElementById('vldPreviewArea');
+  if (input) input.value = '';
+  if (box) box.value = '';
+  if (preview) preview.innerHTML = '';
+}
+
+function copyVideoLinkStatus() {
+  const box = document.getElementById('vldStatusBox');
+  if (!box || !box.value.trim()) { alert('Nothing to copy yet!'); return; }
+  navigator.clipboard.writeText(box.value);
+  alert('Link info copied!');
+}
+
+function downloadVideoLinkInfoTxt() {
+  const box = document.getElementById('vldStatusBox');
+  if (!box || !box.value.trim()) { alert('Nothing to download yet!'); return; }
+  const blob = new Blob([box.value], { type: 'text/plain;charset=utf-8' });
+  if (typeof triggerDownload === 'function') {
+    triggerDownload(URL.createObjectURL(blob), 'Video_Link_Info.txt');
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Video_Link_Info.txt';
+    a.click();
+  }
+}
+
+function extractYouTubeId(parsed) {
+  const host = parsed.hostname.toLowerCase();
+  if (host.includes('youtu.be')) {
+    return parsed.pathname.replace('/', '').split('/')[0];
+  }
+  if (parsed.searchParams.get('v')) {
+    return parsed.searchParams.get('v');
+  }
+  const shortsMatch = parsed.pathname.match(/\/shorts\/([^/?]+)/i);
+  return shortsMatch ? shortsMatch[1] : '';
+}
+
+function checkAndPrepareVideoLink() {
+  const input = document.getElementById('vldUrlInput');
+  const box = document.getElementById('vldStatusBox');
+  const preview = document.getElementById('vldPreviewArea');
+  if (!input || !box || !preview) return;
+
+  const rawUrl = input.value.trim();
+  preview.innerHTML = '';
+  if (!rawUrl) {
+    box.value = 'Please paste a valid video URL first.';
+    return;
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    box.value = 'Invalid URL format. Please include https://';
+    return;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  const isDirectVideo = /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(parsed.pathname);
+
+  if (isDirectVideo) {
+    preview.innerHTML = `
+      <a href="${parsed.href}" download target="_blank" rel="noopener noreferrer"
+         style="display:inline-block;padding:9px 16px;background:#059669;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;font-size:13px;">
+        <i class="fa-solid fa-download"></i> Download Direct Video
+      </a>
+    `;
+    box.value = [
+      '======== VIDEO LINK ANALYSIS ========',
+      `Platform  : Direct Video File`,
+      `Host      : ${host}`,
+      `Status    : Ready to download`,
+      `URL       : ${parsed.href}`,
+      '====================================='
+    ].join('\n');
+    return;
+  }
+
+  if (host.includes('youtube.com') || host.includes('youtu.be')) {
+    const ytId = extractYouTubeId(parsed);
+    if (ytId) {
+      const thumbUrl = `https://img.youtube.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
+      preview.innerHTML = `
+        <img src="${thumbUrl}" alt="YouTube Thumbnail" style="width:100%;max-width:300px;border-radius:8px;border:1px solid #cbd5e1;display:block;margin-bottom:8px;">
+        <a href="${thumbUrl}" target="_blank" rel="noopener noreferrer"
+           style="display:inline-block;padding:7px 14px;background:#2563eb;color:#fff;border-radius:8px;text-decoration:none;font-weight:600;font-size:12.5px;">
+          Open HD Thumbnail
+        </a>
+      `;
+    }
+    box.value = [
+      '======== VIDEO LINK ANALYSIS ========',
+      `Platform  : YouTube`,
+      `Video ID  : ${ytId || 'Not detected'}`,
+      `Notice    : Direct YouTube stream download requires a backend API due to browser CORS & platform rules.`,
+      `URL       : ${parsed.href}`,
+      '====================================='
+    ].join('\n');
+    return;
+  }
+
+  if (host.includes('instagram.com')) {
+    box.value = [
+      '======== VIDEO LINK ANALYSIS ========',
+      `Platform  : Instagram`,
+      `Notice    : Direct Reel/Post download is blocked in client-side browsers due to auth & CORS restrictions.`,
+      `URL       : ${parsed.href}`,
+      '====================================='
+    ].join('\n');
+    return;
+  }
+
+  preview.innerHTML = `
+    <a href="${parsed.href}" target="_blank" rel="noopener noreferrer"
+       style="display:inline-block;padding:8px 14px;background:#0284c7;color:#fff;border-radius:8px;text-decoration:none;font-weight:600;font-size:12.5px;">
+      Open Link in New Tab
+    </a>
+  `;
+  box.value = [
+    '======== VIDEO LINK ANALYSIS ========',
+    `Platform  : External Link`,
+    `Host      : ${host}`,
+    `Notice    : Not a direct .mp4/.webm video file URL.`,
+    `URL       : ${parsed.href}`,
+    '====================================='
+  ].join('\n');
+}
+</script>
       <div class="tool-card" data-cat="generator" onclick="openSmartAiChat()">
         <div class="tool-icon" style="background: #fee2e2; color:#e5322d;">
           <i class="fa-solid fa-robot"></i>
