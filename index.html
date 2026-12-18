@@ -6464,11 +6464,7 @@ function startVoice() {
         filterCategory('cyber', cyberTab);
       }
 
-      ['click', 'touchstart'].forEach(evt => {
-        window.addEventListener(evt, triggerFirstInteractionVoice, { once: true });
-      });
-    });
-
+     
     function triggerDownload(blobUrl, filename) {
       const a = document.createElement('a');
       a.href = blobUrl;
