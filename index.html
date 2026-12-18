@@ -4814,7 +4814,12 @@ function checkAndPrepareVideoLink() {
     return;
   }
 
-  if (host.includes('youtube.com') || host.includes('youtu.be')) {
+ if (
+  host === 'youtube.com' ||
+  host.endsWith('.youtube.com') ||
+  host === 'youtu.be' ||
+  host.endsWith('.youtu.be')
+) {
     const ytId = extractYouTubeId(parsed);
     if (ytId) {
       const thumbUrl = `https://img.youtube.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
@@ -4837,7 +4842,7 @@ function checkAndPrepareVideoLink() {
     return;
   }
 
-  if (host.includes('instagram.com')) {
+ if (host === 'instagram.com' || host.endsWith('.instagram.com')) {
     box.value = [
       '======== VIDEO LINK ANALYSIS ========',
       `Platform  : Instagram`,
