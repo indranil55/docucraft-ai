@@ -1,5 +1,18 @@
 // DocuCraftAI - Main Core, Access Lock Controller & Tool Handlers
 
+window.addEventListener('offline', () => {
+  console.warn('Offline: local tools work; Firebase RTDB sync paused.');
+});
+
+function safeFirebaseInit(initFn) {
+  if (!navigator.onLine) return;
+  try {
+    initFn();
+  } catch (err) {
+    console.warn('Firebase init skipped:', err?.message || err);
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   console.log("DocuCraftAI Main Script Initialized.");
   initCategoryFilter();
