@@ -540,28 +540,28 @@
 <section class="popular-section">
   <h3 class="section-title"><i class="fa-solid fa-fire" style="color: #e5322d;"></i> Most Popular Tools</h3>
   <div class="popular-grid">
-    <div class="popular-card" onclick="launchTool('merge');">
+    <div class="popular-card" role="button" tabindex="0" onclick="launchTool('merge');">
       <div class="popular-icon" style="background:#fee2e2; color:#e5322d;"><i class="fa-solid fa-object-group"></i></div>
       <div class="popular-info">
         <h4>Merge PDF</h4>
         <span>Combine files</span>
       </div>
     </div>
-    <div class="popular-card" onclick="launchTool('kbResizer');">
+    <div class="popular-card" role="button" tabindex="0" onclick="launchTool('kbResizer');">
       <div class="popular-icon" style="background:#dbeafe; color:#2563eb;"><i class="fa-solid fa-compress"></i></div>
       <div class="popular-info">
         <h4>Photo & Sign KB / MB Resizer</h4>
         <span>Compress image size</span>
       </div>
     </div>
-    <div class="popular-card" onclick="launchTool('compress');">
+    <div class="popular-card" role="button" tabindex="0" onclick="launchTool('compress');">
       <div class="popular-icon" style="background:#ecfdf5; color:#059669;"><i class="fa-solid fa-file-zipper"></i></div>
       <div class="popular-info">
         <h4>Compress PDF</h4>
         <span>Reduce file size</span>
       </div>
     </div>
-    <div class="popular-card" onclick="openResumeMakerModal();">
+    <div class="popular-card" role="button" tabindex="0" onclick="openResumeMakerModal();">
       <div class="popular-icon" style="background:#dbeafe; color:#1d4ed8;"><i class="fa-solid fa-file-lines"></i></div>
       <div class="popular-info">
         <h4>Resume Maker</h4>
@@ -7977,7 +7977,7 @@ function generateResumeA4(type) {
     function showTermsModal() { showModal('infoModal'); document.getElementById('infoModalTitle').textContent = 'Terms & Conditions'; document.getElementById('infoModalContent').textContent = 'Provided as is for informational purposes.'; }
     function showDisclaimerModal() { showModal('infoModal'); document.getElementById('infoModalTitle').textContent = 'Disclaimer'; document.getElementById('infoModalContent').textContent = 'Calculators provide estimates for general guidance only.'; }
     
- <script>  
+
 // Text to Speech Function
 function speakResponse(text) {
   if ('speechSynthesis' in window) {
