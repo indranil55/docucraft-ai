@@ -1,4 +1,4 @@
-// DocuCraft AI - Ultra-Fast (<1s) Mobile & Desktop Production Script
+// DocuCraft AI - Ultra-Fast (<1s) Mobile & Desktop Production Script (Original UI + Bug Fixes)
 
 let activeTool = '';
 let selectedFiles = [];
@@ -617,17 +617,17 @@ function launchTool(rawToolKey) {
           <label style="font-weight:600; font-size:13px; display:block; margin-bottom:6px;">Select Target Size & Unit:</label>
           <div style="display: flex; gap: 8px;">
             <select id="optPresetSize" class="form-control" style="flex: 2; padding:10px; border:1px solid #d1d5db; border-radius:8px;">
-              <option value="5">5</option>
-              <option value="10">10</option>
-              <option value="20">20</option>
-              <option value="30">30</option>
-              <option value="40">40</option>
-              <option value="50" selected>50</option>
-              <option value="100">100</option>
-              <option value="200">200</option>
-              <option value="300">300</option>
-              <option value="400">400</option>
-              <option value="500">500</option>
+              <option value="5">5 KB</option>
+              <option value="10">10 KB</option>
+              <option value="20">20 KB</option>
+              <option value="30">30 KB</option>
+              <option value="40">40 KB</option>
+              <option value="50" selected>50 KB</option>
+              <option value="100">100 KB</option>
+              <option value="200">200 KB</option>
+              <option value="300">300 KB</option>
+              <option value="400">400 KB</option>
+              <option value="500">500 KB</option>
             </select>
             <select id="optTargetUnit" class="form-control" style="flex: 1; padding:10px; border:1px solid #d1d5db; border-radius:8px;" onchange="updateResizerDropdowns()">
               <option value="KB" selected>KB</option>
@@ -714,12 +714,12 @@ function launchTool(rawToolKey) {
     }
   } else if (toolKey === 'protect' || toolKey === 'protectPdf') {
     setElementText(title, 'Protect PDF');
-    setElementText(desc, 'Add a password to encrypt and secure your PDF.');
+    setElementText(desc, 'Add metadata label (note: client-side pdf-lib cannot password-encrypt PDFs).');
     setElementText(dropText, 'Tap or drop PDF');
     if (customUI) {
       customUI.innerHTML = `
         <div class="form-group" style="margin-top:12px;">
-          <label style="font-weight:600; font-size:13px; display:block; margin-bottom:6px;">Set Password:</label>
+          <label style="font-weight:600; font-size:13px; display:block; margin-bottom:6px;">Set Password Label:</label>
           <input type="password" id="optPassword" class="form-control" placeholder="Enter secure password" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px;">
         </div>
         <div class="form-group" style="margin-top:10px;">
@@ -911,12 +911,12 @@ function updateResizerDropdowns() {
       sizeSelect.appendChild(opt);
     });
   } else {
-    const mbValues = [1, 2, 5, 10, 20, 30, 50, 100];
+    const mbValues = [1, 2, 5, 10, 20, 30, 50];
     mbValues.forEach(val => {
       const opt = document.createElement('option');
       opt.value = val;
       opt.textContent = val + ' MB';
-      if (val === 1) opt.selected = true;
+      if (val === 5) opt.selected = true;
       sizeSelect.appendChild(opt);
     });
   }
@@ -958,10 +958,7 @@ function initSignaturePad() {
 
   function getPos(e) {
     const r = canvas.getBoundingClientRect();
-    return {
-      x: e.clientX - r.left,
-      y: e.clientY - r.top
-    };
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
 
   canvas.onpointerdown = (e) => {
@@ -1796,8 +1793,8 @@ async function executeToolAction() {
       const isMB = (unit === 'MB');
 
       const maxAllowedBytes = isMB
-        ? Math.floor(valInput * 1000 * 1000 * 0.98)
-        : Math.floor(valInput * 1000 * 0.98);
+        ? Math.floor(valInput * 1024 * 1024)
+        : Math.floor(valInput * 1024);
 
       const origFile = selectedFiles[0];
       let outMime = (origFile.type === 'image/png' || origFile.type === 'image/webp') ? origFile.type : 'image/jpeg';
@@ -1899,8 +1896,8 @@ async function executeToolAction() {
       downloadBlob(bestBlob, finalFileName, outMime);
 
       const sizeDisplay = isMB
-        ? (bestBlob.size / (1000 * 1000)).toFixed(1) + ' MB'
-        : (bestBlob.size / 1000).toFixed(1) + ' KB';
+        ? (bestBlob.size / (1024 * 1024)).toFixed(2) + ' MB'
+        : (bestBlob.size / 1024).toFixed(1) + ' KB';
 
       closeWorkspace();
       setTimeout(() => {
@@ -2112,7 +2109,7 @@ async function executeToolAction() {
 
       const protectedBytes = await doc.save();
       downloadBlob(protectedBytes, `${customName}.pdf`, 'application/pdf');
-      showSuccessPopup('PDF Protected & Downloaded Successfully!');
+      showSuccessPopup('PDF Saved (Note: browser pdf-lib does not encrypt passwords).');
 
     } else if (activeTool === 'editPdf' || activeTool === 'edit') {
       setProgress(40, 'Processing PDF modifications...');
@@ -2303,7 +2300,12 @@ async function executeToolAction() {
 
     } else if (activeTool === 'htmlToPdf') {
       setProgress(30, 'Reading HTML file...');
-      
+      const htmlText = await selectedFiles[0].text();
+      const jsPdfLib = await ensureJsPdfLoaded();
+      const { jsPDF } = jsPdfLib || window.jspdf;
+      const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
+      const plainText = htmlText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || 'Empty HTML';
+      pdf.text(pdf.splitTextToSize(plainText, 520), 40, 50);
       downloadBlob(pdf.output('blob'), 'Converted_HTML.pdf', 'application/pdf');
       showSuccessPopup('HTML Converted to PDF Successfully!');
 
@@ -2325,9 +2327,19 @@ async function executeToolAction() {
       for (const [filename, fileData] of Object.entries(loadedZip.files)) {
         if (!fileData.dir && filename.match(/\.(jpg|jpeg|png|webp)$/i)) {
           const blob = await fileData.async('blob');
-          const imgData = await readFileAsDataURL(blob);
+          const img = await loadImageFast(blob);
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          if (typeof img.close === 'function') img.close();
           if (pageAdded) pdf.addPage();
-          pdf.addImage(imgData, 'JPEG', 10, 10, 190, 277);
+          const ratio = Math.min(190 / w, 277 / h);
+          pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 10, 10, w * ratio, h * ratio);
+          cv.width = 0; cv.height = 0;
           pageAdded = true;
         }
       }
@@ -2361,7 +2373,7 @@ async function executeToolAction() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
-        const blob = await canvasToBlobFast(canvas, 0.95);
+        const blob = await canvasToBlobFast(canvas, 0.95, mime);
         downloadBlob(blob, `Converted_Page_1.${ext}`, mime);
         canvas.width = 0; canvas.height = 0;
       } else {
@@ -2441,26 +2453,33 @@ async function executeToolAction() {
 
       for (let i = 0; i < selectedFiles.length; i++) {
         await new Promise(r => setTimeout(r, 0));
-        const rawData = await readFileAsDataURL(selectedFiles[i]);
-        const img = new Image();
-        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = rawData; });
+        const img = await loadImageFast(selectedFiles[i]);
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        if (typeof img.close === 'function') img.close();
 
         if (i > 0) pdf.addPage(pageSize, orientation);
 
         const maxW = pageWidth - (margin * 2);
         const maxH = pageHeight - (margin * 2);
         let renderW = maxW;
-        let renderH = (img.height * renderW) / img.width;
+        let renderH = (h * renderW) / w;
 
         if (renderH > maxH) {
           renderH = maxH;
-          renderW = (img.width * renderH) / img.height;
+          renderW = (w * renderH) / h;
         }
 
         const x = margin + (maxW - renderW) / 2;
         const y = margin + (maxH - renderH) / 2;
 
-        pdf.addImage(rawData, 'JPEG', x, y, renderW, renderH);
+        pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', x, y, renderW, renderH);
+        cv.width = 0; cv.height = 0;
       }
 
       const pdfBlob = pdf.output('blob');
@@ -2539,9 +2558,7 @@ function downloadBlob(content, name, mimeType = 'application/octet-stream') {
   if (!content) return;
 
   const originalBlob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
-  const forceDownloadBlob = new Blob([originalBlob], { type: 'application/octet-stream' });
-
-  const url = window.URL.createObjectURL(forceDownloadBlob);
+  const url = window.URL.createObjectURL(originalBlob);
   const a = document.createElement('a');
 
   a.style.display = 'none';
