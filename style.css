@@ -11,7 +11,7 @@
   --shadow-lg: 0 15px 30px -5px rgba(229, 50, 45, 0.3);
 }
 
-/* Fixed: Replaced hyphen (-) with asterisk (*) for the universal selector */
+/* Universal Selector Reset */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -21,7 +21,7 @@
 }
 
 body {
-  margin: 0; /* Fixed: Added margin 0 to override browser defaults */
+  margin: 0;
   background: #0f172a;
   color: #f1f5f9;
   min-height: 100vh;
@@ -39,6 +39,7 @@ body.modal-open {
   height: 100% !important;
 }
 
+/* Header & Navigation */
 header {
   background: #0f172a;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -60,7 +61,7 @@ header {
   justify-content: space-between;
 }
 
-/* To make the logo text white and clear */
+/* Logo Styling */
 .brand-logo-svg text[fill="#0F172A"] {
   fill: #ffffff !important;
 }
@@ -117,9 +118,10 @@ header {
   border-color: var(--primary);
 }
 
+/* Hero Section (Reduced Top & Bottom Gap) */
 .hero {
   text-align: center;
-  padding: 32px 16px 16px;
+  padding: 16px 16px 12px;
   max-width: 800px;
   margin: 0 auto;
   width: 100%;
@@ -150,7 +152,7 @@ header {
   padding: 0 8px;
 }
 
-/* Popular tools section style */
+/* Popular Tools Section */
 .popular-section {
   width: 100%;
   max-width: 1320px;
@@ -184,7 +186,7 @@ header {
   align-items: center;
   gap: 12px;
   transition: all 0.25s ease;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .popular-card:hover {
@@ -218,16 +220,19 @@ header {
   color: #94a3b8;
 }
 
+/* Filter Wrapper & Tabs */
 .filter-wrapper {
   width: 100%;
-  padding: 16px 0;
+  padding: 12px 0;
   display: flex;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 
-.filter-wrapper::-webkit-scrollbar { display: none; }
+.filter-wrapper::-webkit-scrollbar {
+  display: none;
+}
 
 .filter-tabs {
   display: flex;
@@ -251,7 +256,8 @@ header {
   transition: all 0.25s ease;
 }
 
-.filter-btn.active, .filter-btn:hover {
+.filter-btn.active,
+.filter-btn:hover {
   background: var(--primary);
   color: #ffffff;
   border-color: var(--primary);
@@ -259,6 +265,7 @@ header {
   transform: translateY(-2px);
 }
 
+/* Main Tools Grid */
 .main-grid-container {
   width: 100%;
   max-width: 1320px;
@@ -290,10 +297,6 @@ header {
   background: #273548;
   box-shadow: 0 10px 25px -5px rgba(229, 50, 45, 0.3);
   border-color: rgba(229, 50, 45, 0.4);
-}
-
-.tool-card:active {
-  transform: scale(0.98);
 }
 
 .tool-icon {
@@ -338,7 +341,7 @@ header {
   gap: 10px;
 }
 
-/* Heavy background blur and dark overlay fix (to prevent the popup from closing when clicking or scrolling on empty space) */
+/* Workspace Modal Overlay */
 .workspace-overlay {
   position: fixed !important;
   inset: 0 !important;
@@ -404,7 +407,7 @@ header {
   color: var(--primary);
 }
 
-/* Drag and drop green checkmark animation and style */
+/* Drag & Drop Zone */
 .dropzone {
   border: 2px dashed rgba(255, 255, 255, 0.2);
   border-radius: 16px;
@@ -434,10 +437,12 @@ header {
   100% { transform: scale(1); }
 }
 
+/* Progress Bar */
 .processing-progress {
   display: none;
   margin: 12px 0 4px;
 }
+
 .progress-track {
   width: 100%;
   height: 6px;
@@ -445,6 +450,7 @@ header {
   border-radius: 999px;
   overflow: hidden;
 }
+
 .progress-fill {
   width: 0%;
   height: 100%;
@@ -452,6 +458,7 @@ header {
   border-radius: inherit;
   transition: width 0.3s ease;
 }
+
 .progress-label {
   display: flex;
   justify-content: space-between;
@@ -461,7 +468,11 @@ header {
   margin-bottom: 4px;
 }
 
-.form-group { margin-bottom: 16px; }
+/* Form Elements */
+.form-group {
+  margin-bottom: 16px;
+}
+
 .form-group label {
   display: block;
   font-size: 13px;
@@ -469,6 +480,7 @@ header {
   margin-bottom: 6px;
   color: #cbd5e1;
 }
+
 .form-control {
   width: 100%;
   padding: 11px 14px;
@@ -480,6 +492,7 @@ header {
   color: #ffffff;
   transition: all 0.2s;
 }
+
 .form-control:focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(229, 50, 45, 0.2);
@@ -509,6 +522,7 @@ header {
   transform: scale(0.98);
 }
 
+/* Smart AI Chat Modal */
 #smartAiChatModal {
   position: fixed !important;
   inset: 0;
@@ -542,7 +556,7 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid rgba(255,255,255,0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .ai-chat-header h3 {
@@ -553,9 +567,10 @@ header {
   gap: 8px;
 }
 
-.lang-select-box, .voice-toggle-btn {
+.lang-select-box,
+.voice-toggle-btn {
   background: #334155;
-  border: 1px solid rgba(255,255,255,0.2);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   color: #60a5fa;
   padding: 5px 10px;
   border-radius: 8px;
@@ -585,7 +600,7 @@ header {
   background: #1e293b;
   color: #f1f5f9;
   align-self: flex-start;
-  border: 1px solid rgba(255,255,255,0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-top-left-radius: 4px;
 }
 
@@ -602,14 +617,17 @@ header {
   overflow-x: auto;
   padding: 10px 14px;
   background: #1e293b;
-  border-top: 1px solid rgba(255,255,255,0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   scrollbar-width: none;
 }
-.ai-quick-tags::-webkit-scrollbar { display: none; }
+
+.ai-quick-tags::-webkit-scrollbar {
+  display: none;
+}
 
 .tag-btn {
   background: #334155;
-  border: 1px solid rgba(255,255,255,0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 12px;
@@ -619,19 +637,22 @@ header {
   cursor: pointer;
   transition: all 0.2s;
 }
-.tag-btn:hover { background: #475569; }
+
+.tag-btn:hover {
+  background: #475569;
+}
 
 .ai-chat-input-bar {
   padding: 12px 16px;
   background: #1e293b;
-  border-top: 1px solid rgba(255,255,255,0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   gap: 10px;
 }
 
 .ai-chat-input-bar input {
   flex: 1;
-  border: 1px solid rgba(255,255,255,0.2);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
   padding: 10px 16px;
   font-size: 14px;
@@ -660,6 +681,7 @@ header {
   box-shadow: 0 3px 10px rgba(244, 63, 94, 0.4);
 }
 
+/* Footer */
 footer {
   background: #0f172a;
   color: #94a3b8;
@@ -685,15 +707,24 @@ footer {
   margin-bottom: 14px;
 }
 
-.footer-col ul { list-style: none; }
-.footer-col ul li { margin-bottom: 10px; }
+.footer-col ul {
+  list-style: none;
+}
+
+.footer-col ul li {
+  margin-bottom: 10px;
+}
+
 .footer-col ul li a {
   color: #94a3b8;
   text-decoration: none;
   font-size: 13px;
   transition: color 0.2s;
 }
-.footer-col ul li a:hover { color: #ffffff; }
+
+.footer-col ul li a:hover {
+  color: #ffffff;
+}
 
 .footer-bottom {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -711,43 +742,76 @@ footer {
   margin-top: 14px;
   font-size: 12.5px;
 }
-.trust-badges i { color: #10b981; margin-right: 6px; }
 
+.trust-badges i {
+  color: #10b981;
+  margin-right: 6px;
+}
+
+/* Responsive Breakpoints */
 @media (min-width: 640px) {
-  .workspace-overlay { align-items: center; padding: 20px; }
-  .workspace-box { border-radius: 24px; padding: 28px; }
-  #smartAiChatModal { align-items: center; }
-  .ai-chat-card { border-radius: 24px; }
+  .workspace-overlay {
+    align-items: center;
+    padding: 20px;
+  }
+  .workspace-box {
+    border-radius: 24px;
+    padding: 28px;
+  }
+  #smartAiChatModal {
+    align-items: center;
+  }
+  .ai-chat-card {
+    border-radius: 24px;
+  }
 }
 
 @media (min-width: 768px) {
-  .tools-grid { grid-template-columns: repeat(2, 1fr); gap: 18px; }
-  .footer-container { grid-template-columns: repeat(4, 1fr); }
-  .nav-container { padding: 0 24px; }
+  .tools-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+  .footer-container {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .nav-container {
+    padding: 0 24px;
+  }
 }
 
 @media (min-width: 1024px) {
-  .hero { padding: 64px 16px 32px; }
-  .tools-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 22px; }
-  .nav-container { height: 72px; }
+  .hero {
+    padding: 24px 16px 16px;
+  }
+  .tools-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 22px;
+  }
+  .nav-container {
+    height: 64px;
+  }
 }
+
 /* Filter Chips Styling */
 .filter-chips-container {
+  width: 100%;
   display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  padding: 12px 4px;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 4px;
 }
+
 .filter-chips-container::-webkit-scrollbar {
   display: none;
 }
+
 .chip {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: #e0e0e0;
-  padding: 8px 16px;
+  padding: 6px 14px;
   border-radius: 50px;
   font-size: 13px;
   font-weight: 500;
@@ -755,7 +819,9 @@ footer {
   cursor: pointer;
   transition: all 0.25s ease;
 }
-.chip:hover, .chip.active {
+
+.chip:hover,
+.chip.active {
   background: #007bff;
   color: #fff;
   border-color: #007bff;
@@ -763,24 +829,42 @@ footer {
 }
 
 /* Card Hierarchy & Micro-interactions */
-.tool-card, .popular-card {
+.tool-card,
+.popular-card {
   position: relative;
   border-radius: 16px;
   padding: 20px;
   transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s ease;
   user-select: none;
 }
-/* Mobile Touch & Click Micro-interaction */
-.tool-card:active, .popular-card:active {
-  transform: scale(0.97);
-}
+
 .tool-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.15);
 }
 
+/* Disable shrinking/stuck effect when tapping a card */
+.tool-card:active,
+.popular-card:active,
+.grid-item:active {
+  transform: none !important;
+}
+
+/* Ensure entire card acts as a clickable link */
+.tool-card a,
+.popular-card a,
+.grid-item a {
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
 /* Premium Icon Box */
-.tool-card .icon-box, .tool-icon-wrapper {
+.tool-card .icon-box,
+.tool-icon-wrapper {
   width: 48px;
   height: 48px;
   border-radius: 12px;
@@ -794,7 +878,8 @@ footer {
 }
 
 /* Badge Placement */
-.tool-card .badge, .popular-badge {
+.tool-card .badge,
+.popular-badge {
   position: absolute;
   top: 14px;
   right: 14px;
@@ -815,17 +900,20 @@ footer {
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
+
 .recent-tools-section .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 14px;
 }
+
 .recent-tools-section h3 {
   margin: 0;
   font-size: 16px;
   color: #fff;
 }
+
 .clear-recent-btn {
   background: transparent;
   border: none;
@@ -833,96 +921,60 @@ footer {
   font-size: 12px;
   cursor: pointer;
 }
+
 .clear-recent-btn:hover {
   color: #ff4b2b;
 }
+
 .recent-tools-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 12px;
 }
-/* ==========================================
-   1. Search Bar & Chips Size Fix
-   ========================================== */
+
+/* Search Bar Sizing Fix */
 .search-wrapper {
-    width: 90%;
-    max-width: 650px;
-    margin: 20px auto 10px auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+  width: 90%;
+  max-width: 650px;
+  margin: 10px auto 10px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .search-box-inner {
-    width: 100%;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  position: relative;
 }
 
 .search-input {
-    width: 100%;
-    box-sizing: border-box;
-    padding-right: 45px; /* Leaves room for the microphone icon */
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 45px; /* Leaves room for the microphone icon */
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
-.filter-chips-container {
-    width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 15px;
-}
-
-.filter-chips-container .chip {
-    white-space: nowrap;
-    font-size: 13px;
-    padding: 6px 14px;
-    border-radius: 50px;
-    cursor: pointer;
-}
-
-/* ==========================================
-   2. Card Click & Shrink Fix
-   ========================================== */
-/* Disables the shrinking/stuck effect when tapping a card */
-.tool-card:active,
-.popular-card:active,
-.grid-item:active {
-    transform: none !important;
-}
-
-/* Ensures the entire card acts as a clickable link */
-.tool-card a,
-.popular-card a,
-.grid-item a {
-    display: block;
-    width: 100%;
-    height: 100%;
-    text-decoration: none;
-    color: inherit;
-    cursor: pointer;
-}
 /* Header Layout Shift Fix */
-.header-container { 
-    min-height: 60px; 
-    display: flex;
-    align-items: center;
+.header-container {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
 }
 
-.top-action-btn { 
-    min-width: 110px; 
-    height: 36px;
-    flex-shrink: 0;
-  }
+.top-action-btn {
+  min-width: 110px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
 .header-buttons-container {
-    display: flex;
-    justify-content: flex-end; /* or space-between */
-    align-items: center;
-    gap: 10px; /* to keep a specific gap between the buttons */
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
 }
