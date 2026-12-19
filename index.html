@@ -4874,6 +4874,106 @@ function checkAndPrepareVideoLink() {
   ].join('\n');
 }
 </script>
+      <!-- Exam Paper Search Section -->
+<section class="exam-finder-section" id="examPaperFinder">
+  <h3>Exam Papers &amp; PYQ Search (Board, SSC, Railway)</h3>
+
+  <div class="exam-controls">
+    <input
+      type="search"
+      id="examSearchInput"
+      placeholder="Search e.g. SSC CGL, RRB NTPC, WBBSE Madhyamik, CBSE..."
+      oninput="renderExamPapers()"
+    />
+    <select id="examCategoryFilter" onchange="renderExamPapers()">
+      <option value="all">All Exams</option>
+      <option value="board">Board Exams</option>
+      <option value="ssc">SSC</option>
+      <option value="railway">Railway</option>
+    </select>
+  </div>
+
+  <div id="examPaperResults" class="exam-results-grid"></div>
+</section>
+
+<script>
+const EXAM_PAPERS_DB = [
+  {
+    title: "WBBSE Madhyamik (Class 10) Previous Papers",
+    category: "board",
+    year: "2020-2026",
+    tags: ["wb", "madhyamik", "class 10", "bengali", "board"],
+    url: "https://wbbse.wb.gov.in/",
+    note: "Official portal reference"
+  },
+  {
+    title: "CBSE Class 10 & 12 Sample / Question Papers",
+    category: "board",
+    year: "2024-2026",
+    tags: ["cbse", "class 12", "ncert", "board"],
+    url: "https://cbseacademic.nic.in/",
+    note: "Official academic archive"
+  },
+  {
+    title: "CISCE (ICSE / ISC) Specimen Papers",
+    category: "board",
+    year: "2024-2026",
+    tags: ["icse", "isc", "board"],
+    url: "https://cisce.org/",
+    note: "Official specimen papers"
+  },
+  {
+    title: "SSC CGL / CHSL / MTS Question Papers",
+    category: "ssc",
+    year: "2023-2026",
+    tags: ["ssc", "cgl", "chsl", "mts", "gd"],
+    url: "https://ssc.gov.in/",
+    note: "Official SSC notice & archive"
+  },
+  {
+    title: "RRB NTPC / Group D / ALP Papers",
+    category: "railway",
+    year: "2023-2026",
+    tags: ["railway", "rrb", "ntpc", "group d", "alp"],
+    url: "https://indianrailways.gov.in/",
+    note: "Official Railway recruitment reference"
+  }
+];
+
+function renderExamPapers() {
+  const query = (document.getElementById("examSearchInput")?.value || "").toLowerCase().trim();
+  const cat = document.getElementById("examCategoryFilter")?.value || "all";
+  const container = document.getElementById("examPaperResults");
+  if (!container) return;
+
+  const matches = EXAM_PAPERS_DB.filter((item) => {
+    const catOk = cat === "all" || item.category === cat;
+    const text = `${item.title} ${item.year} ${item.tags.join(" ")}`.toLowerCase();
+    const searchOk = !query || text.includes(query);
+    return catOk && searchOk;
+  });
+
+  if (matches.length === 0) {
+    container.innerHTML = `<p class="exam-empty">Kono paper pawa jayni. Onno keyword (jemon: SSC, RRB, CBSE, Madhyamik) diye try koro.</p>`;
+    return;
+  }
+
+  container.innerHTML = matches
+    .map(
+      (p) => `
+      <div class="exam-card">
+        <div class="exam-meta">${p.category.toUpperCase()} • ${p.year}</div>
+        <h4>${p.title}</h4>
+        <p>${p.note}</p>
+        <a href="${p.url}" target="_blank" rel="noopener noreferrer">Open Source</a>
+      </div>
+    `
+    )
+    .join("");
+}
+
+document.addEventListener("DOMContentLoaded", renderExamPapers);
+</script>
       <div class="tool-card" data-cat="generator" onclick="openSmartAiChat()">
         <div class="tool-icon" style="background: #fee2e2; color:#e5322d;">
           <i class="fa-solid fa-robot"></i>
