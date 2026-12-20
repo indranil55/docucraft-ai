@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A11y &amp; DOM Quick Auditor</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Configure Tailwind for class-based dark mode and Inter font -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Custom scrollbar for clean developer-tool aesthetics */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #334155;
+    }
+    /* Smooth circular gauge transition */
+    .gauge-ring {
+      transition: stroke-dashoffset 0.5s ease-out, stroke 0.3s ease;
+    }
+    /* Clean Print / Save as PDF styles */
+    @media print {
+      header, #dropZone, #btnLoadBad, #btnLoadClean, #btnClear, #btnRunAudit, #btnExportJson, #btnExportMd, #btnPrintPdf, #contrastPanelToggle, #contrastPanelBody, .filter-btn, .copy-fix-btn, #toast, footer, section.lg\:col-span-5 {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      main, .max-w-7xl, section.lg\:col-span-7 {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      #issuesList {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      article {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border: 1px solid #cbd5e1 !important;
+        background: #f8fafc !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-200">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+          <!-- Shield / Check Icon -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">A11y &amp; DOM Quick Auditor</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">100% client-side Lighthouse-inspired HTML accessibility &amp; performance checker</p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          Local Only • Zero Uploads
+        </span>
+
+        <!-- Dark / Light Mode Toggle -->
+        <button id="themeToggle" type="button" aria-label="Toggle dark mode" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+          <!-- Sun icon (shown in dark mode) -->
+          <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Two-Panel Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT PANEL: Code Input & Drag-and-Drop -->
+      <section class="lg:col-span-5 flex flex-col gap-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">HTML Source Input</h2>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnLoadBad" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800/60 transition-colors">
+              Load Bad Sample
+            </button>
+            <button id="btnLoadClean" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/60 transition-colors">
+              Load Clean Sample
+            </button>
+            <button id="btnClear" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div id="dropZone" class="relative rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/40 p-4 text-center transition-colors cursor-pointer hover:border-blue-500 dark:hover:border-blue-500">
+          <input id="fileInput" type="file" accept=".html,.htm,text/html" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Upload HTML file" />
+          <div class="flex flex-col items-center gap-1 pointer-events-none">
+            <svg class="w-6 h-6 text-slate-400 dark:text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+            <p class="text-xs font-medium text-slate-700 dark:text-slate-300">
+              Drag &amp; drop an <code class="font-mono text-blue-600 dark:text-blue-400">.html</code> file here, or <span class="underline">browse</span>
+            </p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Parsed instantly in your browser via DOMParser</p>
+          </div>
+        </div>
+
+        <!-- Code Textarea -->
+        <div class="flex flex-col gap-1.5">
+          <label for="htmlInput" class="sr-only">Paste HTML code to audit</label>
+          <textarea
+            id="htmlInput"
+            rows="18"
+            spellcheck="false"
+            placeholder="Paste your HTML document or snippet here..."
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+          ></textarea>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 px-1">
+            <span id="charCount">0 characters</span>
+            <span>Auto-audits as you type</span>
+          </div>
+        </div>
+
+        <button id="btnRunAudit" type="button" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition-colors flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          Run Audit Now
+        </button>
+      </section>
+
+      <!-- RIGHT PANEL: Real-time Audit Dashboard -->
+      <section class="lg:col-span-7 flex flex-col gap-5">
+
+        <!-- Score & Metrics Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+          <div class="flex flex-col sm:flex-row items-center gap-6">
+            <!-- Circular Progress Gauge -->
+            <div class="relative w-32 h-32 shrink-0 flex items-center justify-center" role="img" aria-label="Overall health score gauge">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-width="10" class="text-slate-100 dark:text-slate-800" />
+                <circle
+                  id="scoreRing"
+                  cx="60" cy="60" r="50" fill="none"
+                  stroke="#10b981" stroke-width="10" stroke-linecap="round"
+                  stroke-dasharray="314.159"
+                  stroke-dashoffset="314.159"
+                  class="gauge-ring"
+                />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="scoreValue" class="text-3xl font-bold tracking-tight">--</span>
+                <span class="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Score</span>
+              </div>
+            </div>
+
+            <!-- Score Summary & Export Buttons -->
+            <div class="flex-1 text-center sm:text-left">
+              <h2 id="scoreLabel" class="text-lg font-bold">Ready to Audit</h2>
+              <p id="scoreSubtext" class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Paste HTML code or load a sample on the left to inspect accessibility and DOM performance.
+              </p>
+
+              <!-- Severity Summary Pills -->
+              <div class="flex flex-wrap justify-center sm:justify-start gap-2 mt-3">
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60">
+                  <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                  <span id="countCritical">0</span> Critical
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60">
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                  <span id="countWarning">0</span> Warnings
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60">
+                  <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                  <span id="countInfo">0</span> Info
+                </span>
+              </div>
+
+              <!-- Export Actions -->
+              <div class="flex flex-wrap justify-center sm:justify-start gap-2 mt-4">
+                <button id="btnExportJson" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                  </svg>
+                  Export JSON Report
+                </button>
+                <button id="btnExportMd" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                  </svg>
+                  Export Markdown Report
+                </button>
+                <button id="btnPrintPdf" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+                  </svg>
+                  Print / Save as PDF
+                </button>
+              </div>
+            </div>
+          </div>
+        <!-- Interactive WCAG Color Contrast Checker (Collapsible) -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <button id="contrastPanelToggle" type="button" aria-expanded="true" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+            <div>
+              <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Interactive WCAG Color Contrast Checker</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Test foreground &amp; background pairs for AA / AAA compliance</p>
+            </div>
+            <span id="contrastChevron" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Hide</span>
+          </button>
+
+          <div id="contrastPanelBody" class="px-5 pb-5 pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Foreground Color -->
+              <div class="flex flex-col gap-1.5">
+                <label for="fgHex" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Foreground Text Color</label>
+                <div class="flex items-center gap-2">
+                  <input id="fgPicker" type="color" value="#0f172a" aria-label="Foreground color picker" class="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent p-0.5" />
+                  <input id="fgHex" type="text" value="#0f172a" maxlength="7" spellcheck="false" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+              <!-- Background Color -->
+              <div class="flex flex-col gap-1.5">
+                <label for="bgHex" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Background Color</label>
+                <div class="flex items-center gap-2">
+                  <input id="bgPicker" type="color" value="#ffffff" aria-label="Background color picker" class="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent p-0.5" />
+                  <input id="bgHex" type="text" value="#ffffff" maxlength="7" spellcheck="false" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Preview & Ratio -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+              <div id="contrastPreview" class="md:col-span-7 rounded-xl border border-slate-200 dark:border-slate-700 p-4 transition-colors" style="color: #0f172a; background-color: #ffffff;">
+                <p class="text-lg font-bold leading-snug">Large Text Preview (18pt+)</p>
+                <p class="text-sm mt-1">Normal body text sample — check readability at a glance before shipping your UI.</p>
+              </div>
+              <div class="md:col-span-5 flex flex-col gap-2">
+                <div class="flex items-baseline justify-between bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5">
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Contrast Ratio</span>
+                  <span id="contrastRatioValue" class="text-2xl font-bold tracking-tight">17.85:1</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-[11px] font-bold">
+                  <div id="badgeAANormal" class="px-2.5 py-1.5 rounded-lg text-center border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800/60">AA Normal: PASS</div>
+                  <div id="badgeAAANormal" class="px-2.5 py-1.5 rounded-lg text-center border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800/60">AAA Normal: PASS</div>
+                  <div id="badgeAALarge" class="px-2.5 py-1.5 rounded-lg text-center border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800/60">AA Large: PASS</div>
+                  <div id="badgeAAALarge" class="px-2.5 py-1.5 rounded-lg text-center border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800/60">AAA Large: PASS</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filterable Issue List Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Audit Findings</h2>
+
+            <!-- Filter Tabs -->
+            <div class="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl" role="tablist" aria-label="Filter issues by severity">
+              <button type="button" data-filter="all" class="filter-btn active text-xs font-semibold px-3 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all">All</button>
+              <button type="button" data-filter="critical" class="filter-btn text-xs font-medium px-3 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">Critical</button>
+              <button type="button" data-filter="warning" class="filter-btn text-xs font-medium px-3 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">Warning</button>
+              <button type="button" data-filter="info" class="filter-btn text-xs font-medium px-3 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">Info</button>
+            </div>
+          </div>
+
+          <!-- Issues Container -->
+          <div id="issuesList" class="flex flex-col gap-3 max-h-[600px] overflow-y-auto pr-1">
+            <div class="text-center py-12 text-slate-400 dark:text-slate-500 text-sm">
+              No audit results yet. Load a sample or paste HTML to get started.
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast Notification (replaces alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg">
+    Copied to clipboard!
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+    100% Client-Side • Zero Uploads • Offline Ready
+  </footer>
+
+  <script>
+    /* =========================================================================
+       PRESET SAMPLES
+       ========================================================================= */
+    const BAD_HTML_SAMPLE = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { font-family: sans-serif; }
+  </style>
+  <script>console.log('inline script');<\/script>
+</head>
+<body>
+  <header>
+    <h3>Welcome to Our Demo Store</h3>
+    <nav>
+      <a href="/cart"><svg width="16" height="16"></svg></a>
+      <button><span class="icon">☰</span></button>
+    </nav>
+  </header>
+
+  <main>
+    <img src="banner.jpg">
+    <img src="divider.png" alt="">
+    <p style="color: #9ca3af; background-color: #ffffff;">
+      Low contrast muted text on a white background that is hard to read.
+    </p>
+
+    <form action="/subscribe">
+      <input type="email" name="email" placeholder="Enter your email">
+      <select name="plan">
+        <option value="free">Free</option>
+        <option value="pro">Pro</option>
+      </select>
+      <button type="submit">Go</button>
+    </form>
+
+    <div><div><div><div><div><div><div><div><div><div><div><div><div>
+      <p>Very deeply nested DOM element.</p>
+    </div></div></div></div></div></div></div></div></div></div></div></div></div>
+  </main>
+</body>
+</html>`;
+
+    const CLEAN_HTML_SAMPLE = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accessible Landing Page</title>
+</head>
+<body>
+  <header>
+    <h1>Welcome to Our Accessible Site</h1>
+    <nav aria-label="Main navigation">
+      <a href="/cart" aria-label="View shopping cart">Cart (2)</a>
+      <button type="button" aria-label="Open menu">Menu</button>
+    </nav>
+  </header>
+
+  <main>
+    <section>
+      <h2>Featured Article</h2>
+      <img src="hero.jpg" alt="Developers collaborating on a web project" width="800" height="450">
+      <img src="decorative-wave.svg" alt="" role="presentation" width="800" height="60">
+      <p style="color: #0f172a; background-color: #ffffff;">
+        High-contrast, legible body text that easily passes WCAG AA guidelines.
+      </p>
+    </section>
+
+    <section>
+      <h2>Newsletter Signup</h2>
+      <form action="/subscribe">
+        <label for="user-email">Email address</label>
+        <input id="user-email" type="email" name="email" required>
+        <button type="submit">Subscribe</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>`;
+
+    /* =========================================================================
+       STATE & DOM REFERENCES
+       ========================================================================= */
+    let currentReport = {
+      score: 0,
+      timestamp: null,
+      metrics: { nodes: 0, maxDepth: 0, images: 0, inlineAssets: 0 },
+      issues: []
+    };
+    let activeFilter = 'all';
+
+    const el = {
+      htmlInput: document.getElementById('htmlInput'),
+      charCount: document.getElementById('charCount'),
+      dropZone: document.getElementById('dropZone'),
+      fileInput: document.getElementById('fileInput'),
+      btnLoadBad: document.getElementById('btnLoadBad'),
+      btnLoadClean: document.getElementById('btnLoadClean'),
+      btnClear: document.getElementById('btnClear'),
+      btnRunAudit: document.getElementById('btnRunAudit'),
+      themeToggle: document.getElementById('themeToggle'),
+      scoreRing: document.getElementById('scoreRing'),
+      scoreValue: document.getElementById('scoreValue'),
+      scoreLabel: document.getElementById('scoreLabel'),
+      scoreSubtext: document.getElementById('scoreSubtext'),
+      countCritical: document.getElementById('countCritical'),
+      countWarning: document.getElementById('countWarning'),
+      countInfo: document.getElementById('countInfo'),
+      metricNodes: document.getElementById('metricNodes'),
+      metricDepth: document.getElementById('metricDepth'),
+      metricImages: document.getElementById('metricImages'),
+      metricInline: document.getElementById('metricInline'),
+      issuesList: document.getElementById('issuesList'),
+      btnExportJson: document.getElementById('btnExportJson'),
+      btnExportMd: document.getElementById('btnExportMd'),
+      btnPrintPdf: document.getElementById('btnPrintPdf'),
+      contrastPanelToggle: document.getElementById('contrastPanelToggle'),
+      contrastPanelBody: document.getElementById('contrastPanelBody'),
+      contrastChevron: document.getElementById('contrastChevron'),
+      fgPicker: document.getElementById('fgPicker'),
+      fgHex: document.getElementById('fgHex'),
+      bgPicker: document.getElementById('bgPicker'),
+      bgHex: document.getElementById('bgHex'),
+      contrastPreview: document.getElementById('contrastPreview'),
+      contrastRatioValue: document.getElementById('contrastRatioValue'),
+      badgeAANormal: document.getElementById('badgeAANormal'),
+      badgeAAANormal: document.getElementById('badgeAAANormal'),
+      badgeAALarge: document.getElementById('badgeAALarge'),
+      badgeAAALarge: document.getElementById('badgeAAALarge'),
+      toast: document.getElementById('toast')
+    };
+
+    /* =========================================================================
+       UTILITIES
+       ========================================================================= */
+    function showToast(message) {
+      el.toast.textContent = message;
+      el.toast.classList.remove('opacity-0', 'translate-y-2');
+      el.toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        el.toast.classList.remove('opacity-100', 'translate-y-0');
+        el.toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function truncateSnippet(outerHtml, maxLen = 110) {
+      const compact = outerHtml.replace(/\s+/g, ' ').trim();
+      return compact.length > maxLen ? compact.slice(0, maxLen) + '…' : compact;
+    }
+
+    /** Copy text safely inside iframes using execCommand fallback */
+    function copyText(text, successMsg = 'Copied to clipboard!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('Could not copy text');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /** Parse hex or rgb() color strings into [r, g, b] */
+    function parseColorToRgb(colorStr) {
+      if (!colorStr) return null;
+      const str = colorStr.trim().toLowerCase();
+      const named = {
+        white: [255, 255, 255],
+        black: [0, 0, 0],
+        red: [255, 0, 0],
+        green: [0, 128, 0],
+        blue: [0, 0, 255],
+        gray: [128, 128, 128],
+        grey: [128, 128, 128],
+        yellow: [255, 255, 0],
+        silver: [192, 192, 192]
+      };
+      if (named[str]) return named[str];
+
+      // Hex format (#fff or #ffffff)
+      if (str.startsWith('#')) {
+        let hex = str.slice(1);
+        if (hex.length === 3) {
+          hex = hex.split('').map(c => c + c).join('');
+        }
+        if (hex.length === 6) {
+          const num = parseInt(hex, 16);
+          if (!isNaN(num)) {
+            return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+          }
+        }
+      }
+
+      // rgb(r, g, b) or rgba(r, g, b, a)
+      const rgbMatch = str.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+      if (rgbMatch) {
+        return [parseInt(rgbMatch[1], 10), parseInt(rgbMatch[2], 10), parseInt(rgbMatch[3], 10)];
+      }
+      return null;
+    }
+
+    /** Calculate WCAG 2.1 contrast ratio between two RGB colors */
+    function getContrastRatio(rgb1, rgb2) {
+      const luminance = ([r, g, b]) => {
+        const mapped = [r, g, b].map(v => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * mapped[0] + 0.7152 * mapped[1] + 0.0722 * mapped[2];
+      };
+      const l1 = luminance(rgb1);
+      const l2 = luminance(rgb2);
+      const brightest = Math.max(l1, l2);
+      const darkest = Math.min(l1, l2);
+      return (brightest + 0.05) / (darkest + 0.05);
+    }
+
+    /** Compute maximum nesting depth of the DOM tree */
+    function getMaxDomDepth(node, depth = 0) {
+      if (!node || !node.children || node.children.length === 0) return depth;
+      let max = depth;
+      for (let i = 0; i < node.children.length; i++) {
+        const childDepth = getMaxDomDepth(node.children[i], depth + 1);
+        if (childDepth > max) max = childDepth;
+      }
+      return max;
+    }
+
+    /* =========================================================================
+       CORE AUDIT ENGINE
+       ========================================================================= */
+    function runAudit(rawHtml) {
+      const trimmed = rawHtml.trim();
+      el.charCount.textContent = `${rawHtml.length.toLocaleString()} characters`;
+
+      if (!trimmed) {
+        currentReport = {
+          score: 0,
+          timestamp: new Date().toISOString(),
+          metrics: { nodes: 0, maxDepth: 0, images: 0, inlineAssets: 0 },
+          issues: []
+        };
+        renderEmptyState();
+        return;
+      }
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(trimmed, 'text/html');
+      const issues = [];
+      let issueId = 1;
+
+      const addIssue = (severity, rule, explanation, snippet, fix) => {
+        issues.push({
+          id: issueId++,
+          severity, // 'critical' | 'warning' | 'info'
+          rule,
+          explanation,
+          snippet: snippet ? truncateSnippet(snippet) : '',
+          fix
+        });
+      };
+
+      const isFullDocument = /<html[\s>]/i.test(trimmed) || /<!doctype/i.test(trimmed);
+
+      /* 1. Document Language & Title */
+      if (isFullDocument) {
+        const htmlEl = doc.documentElement;
+        if (!htmlEl || !htmlEl.getAttribute('lang') || !htmlEl.getAttribute('lang').trim()) {
+          addIssue(
+            'critical',
+            'Missing lang attribute on <html>',
+            'Screen readers rely on the lang attribute to select the correct pronunciation rules.',
+            '<html>',
+            '<html lang="en">'
+          );
+        }
+        const titleEl = doc.querySelector('title');
+        if (!titleEl || !titleEl.textContent.trim()) {
+          addIssue(
+            'warning',
+            'Missing or empty <title> element',
+            'Every HTML document should have a descriptive <title> for browser tabs, bookmarks, and screen readers.',
+            '<head>...</head>',
+            '<title>Descriptive Page Title</title>'
+          );
+        }
+      }
+
+      /* 2. Images: missing alt, empty alt without decorative marker, missing width/height (CLS) */
+      const images = doc.querySelectorAll('img');
+      images.forEach(img => {
+        const hasAlt = img.hasAttribute('alt');
+        const altVal = img.getAttribute('alt') || '';
+        const isDecorative = img.getAttribute('role') === 'presentation' || img.getAttribute('aria-hidden') === 'true';
+
+        if (!hasAlt) {
+          addIssue(
+            'critical',
+            'Image missing alt attribute',
+            'Every <img> tag must include an alt attribute so screen readers can describe it to visually impaired users.',
+            img.outerHTML,
+            `<img src="${img.getAttribute('src') || 'image.jpg'}" alt="Describe the image clearly">`
+          );
+        } else if (altVal.trim() === '' && !isDecorative) {
+          addIssue(
+            'warning',
+            'Empty alt="" without decorative marker',
+            'If this image is purely decorative, explicitly mark it with role="presentation" or aria-hidden="true". Otherwise add descriptive alt text.',
+            img.outerHTML,
+            `<img src="${img.getAttribute('src') || 'image.jpg'}" alt="" role="presentation">`
+          );
+        }
+
+        if (!img.hasAttribute('width') || !img.hasAttribute('height')) {
+          addIssue(
+            'info',
+            'Image missing width/height attributes (CLS risk)',
+            'Explicit width and height attributes let the browser reserve space before loading, reducing Cumulative Layout Shift.',
+            img.outerHTML,
+            `<img src="${img.getAttribute('src') || 'image.jpg'}" alt="${escapeHtml(altVal)}" width="800" height="450">`
+          );
+        }
+      });
+
+      /* 3. Buttons & Links without accessible name */
+      const buttons = doc.querySelectorAll('button');
+      buttons.forEach(btn => {
+        const text = (btn.textContent || '').replace(/[\u2630\u2715\u2190-\u21FF]/g, '').trim();
+        const ariaLabel = (btn.getAttribute('aria-label') || '').trim();
+        const ariaLabelledBy = (btn.getAttribute('aria-labelledby') || '').trim();
+        if (!text && !ariaLabel && !ariaLabelledBy) {
+          addIssue(
+            'critical',
+            'Button missing accessible name',
+            'Icon-only or empty buttons must have descriptive text or an aria-label so assistive technology can announce their action.',
+            btn.outerHTML,
+            '<button type="button" aria-label="Open navigation menu">...</button>'
+          );
+        }
+      });
+
+      const links = doc.querySelectorAll('a[href]');
+      links.forEach(link => {
+        const text = (link.textContent || '').trim();
+        const ariaLabel = (link.getAttribute('aria-label') || '').trim();
+        const ariaLabelledBy = (link.getAttribute('aria-labelledby') || '').trim();
+        const imgWithAlt = link.querySelector('img[alt]:not([alt=""])');
+        if (!text && !ariaLabel && !ariaLabelledBy && !imgWithAlt) {
+          addIssue(
+            'critical',
+            'Link missing accessible text',
+            'Links containing only icons or empty tags should provide an aria-label or visible text describing the destination.',
+            link.outerHTML,
+            `<a href="${link.getAttribute('href') || '#'}" aria-label="View destination">...</a>`
+          );
+        }
+      });
+
+      /* 4. Form inputs missing label */
+      const formControls = doc.querySelectorAll('input, select, textarea');
+      formControls.forEach(ctrl => {
+        const type = (ctrl.getAttribute('type') || '').toLowerCase();
+        if (['hidden', 'submit', 'button', 'reset'].includes(type)) return;
+
+        const id = ctrl.getAttribute('id');
+        const hasForLabel = id ? Boolean(doc.querySelector(`label[for="${CSS.escape(id)}"]`)) : false;
+        const hasWrappingLabel = Boolean(ctrl.closest('label'));
+        const ariaLabel = (ctrl.getAttribute('aria-label') || '').trim();
+        const ariaLabelledBy = (ctrl.getAttribute('aria-labelledby') || '').trim();
+
+        if (!hasForLabel && !hasWrappingLabel && !ariaLabel && !ariaLabelledBy) {
+          const suggestedId = id || ctrl.getAttribute('name') || 'field-id';
+          addIssue(
+            'critical',
+            `Form <${ctrl.tagName.toLowerCase()}> missing label`,
+            'Form controls need an associated <label for="...">, aria-label, or aria-labelledby for screen reader navigation.',
+            ctrl.outerHTML,
+            `<label for="${suggestedId}">Field Label</label>\n<${ctrl.tagName.toLowerCase()} id="${suggestedId}" name="${suggestedId}">`
+          );
+        }
+      });
+
+      /* 5. Heading hierarchy */
+      const headings = Array.from(doc.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+      if (headings.length > 0) {
+        const hasH1 = headings.some(h => h.tagName === 'H1');
+        if (!hasH1) {
+          addIssue(
+            'warning',
+            'Missing <h1> heading',
+            'Pages should typically include one <h1> element to establish the primary topic and document outline.',
+            headings[0].outerHTML,
+            `<h1>${headings[0].textContent.trim() || 'Main Page Heading'}</h1>`
+          );
+        }
+
+        let prevLevel = parseInt(headings[0].tagName[1], 10);
+        for (let i = 1; i < headings.length; i++) {
+          const currLevel = parseInt(headings[i].tagName[1], 10);
+          if (currLevel > prevLevel + 1) {
+            addIssue(
+              'warning',
+              `Heading level skipped (h${prevLevel} to h${currLevel})`,
+              'Avoid skipping heading levels so assistive technologies can build an accurate content hierarchy.',
+              headings[i].outerHTML,
+              `<h${prevLevel + 1}>${headings[i].textContent.trim() || 'Section Heading'}</h${prevLevel + 1}>`
+            );
+          }
+          prevLevel = currLevel;
+        }
+      }
+
+      /* 6. Inline Color Contrast check */
+      const styledEls = doc.querySelectorAll('[style]');
+      styledEls.forEach(node => {
+        const styleAttr = node.getAttribute('style') || '';
+        const colorMatch = styleAttr.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+        const bgMatch = styleAttr.match(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/i);
+
+        if (colorMatch && bgMatch) {
+          const fg = parseColorToRgb(colorMatch[1]);
+          const bg = parseColorToRgb(bgMatch[1]);
+          if (fg && bg) {
+            const ratio = getContrastRatio(fg, bg);
+            if (ratio < 4.5) {
+              addIssue(
+                'warning',
+                `Low color contrast ratio (${ratio.toFixed(2)}:1)`,
+                'WCAG AA requires a contrast ratio of at least 4.5:1 for normal text to ensure readability.',
+                node.outerHTML,
+                'style="color: #0f172a; background-color: #ffffff;"'
+              );
+            }
+          }
+        }
+      });
+
+      /* 7. DOM Performance Metrics */
+      const allNodes = doc.querySelectorAll('*').length;
+      const maxDepth = getMaxDomDepth(doc.body || doc.documentElement);
+      const inlineStyles = doc.querySelectorAll('style').length;
+      const inlineScripts = Array.from(doc.querySelectorAll('script')).filter(s => !s.hasAttribute('src')).length;
+      const inlineAssets = inlineStyles + inlineScripts;
+
+      if (allNodes > 1500) {
+        addIssue(
+          'critical',
+          `Excessive DOM size (${allNodes} nodes)`,
+          'Large DOM trees (>1500 nodes) slow down rendering, layout recalculations, and increase memory usage.',
+          `<html>...${allNodes} total elements...</html>`,
+          '<!-- Consider paginating lists, lazy-rendering offscreen sections, or simplifying wrapper divs -->'
+        );
+      } else if (allNodes > 800) {
+        addIssue(
+          'warning',
+          `Large DOM size (${allNodes} nodes)`,
+          'DOM trees over 800 nodes can begin impacting style recalculation speed on mobile devices.',
+          `<html>...${allNodes} total elements...</html>`,
+          '<!-- Remove unnecessary wrapper elements and keep components lightweight -->'
+        );
+      }
+
+      if (maxDepth > 12) {
+        addIssue(
+          'warning',
+          `Deep DOM nesting (depth ${maxDepth})`,
+          'Deeply nested elements (>12 levels) increase layout and style matching overhead.',
+          '<div><div>...</div></div>',
+          '<!-- Flatten layout containers using CSS Grid or Flexbox -->'
+        );
+      }
+
+      if (inlineAssets > 0) {
+        addIssue(
+          'info',
+          `Detected ${inlineAssets} inline <style>/<script> block(s)`,
+          'Moving large inline scripts and styles into external, cacheable files improves performance and Content Security Policy hygiene.',
+          `<style> (${inlineStyles}) / <script> (${inlineScripts})`,
+          '<link rel="stylesheet" href="styles.css">\n<script src="app.js" defer><\/script>'
+        );
+      }
+
+      const totalInlineScriptChars = Array.from(doc.querySelectorAll('script'))
+        .filter(s => !s.hasAttribute('src'))
+        .reduce((sum, s) => sum + (s.textContent || '').length, 0);
+      if (totalInlineScriptChars > 1000) {
+        addIssue(
+          'warning',
+          `Inline <script> bloat detected (${totalInlineScriptChars.toLocaleString()} chars)`,
+          'Large inline scripts block HTML parsing and cannot be cached separately by the browser.',
+          `<script>...${totalInlineScriptChars.toLocaleString()} characters...<\/script>`,
+          '<script src="bundle.min.js" defer><\/script>'
+        );
+      }
+
+      // Counts
+      const criticalCount = issues.filter(i => i.severity === 'critical').length;
+      const warningCount = issues.filter(i => i.severity === 'warning').length;
+      const infoCount = issues.filter(i => i.severity === 'info').length;
+      el.countCritical.textContent = criticalCount;
+      el.countWarning.textContent = warningCount;
+      el.countInfo.textContent = infoCount;
+
+      // Score calculation (starts at 100, deducts points by severity)
+      const rawScore = 100 - (criticalCount * 15) - (warningCount * 5) - (infoCount * 2);
+      const score = Math.max(0, Math.min(100, rawScore));
+
+      // Build metrics object & update report state
+      const metrics = {
+        nodes: allNodes,
+        maxDepth,
+        images: images.length,
+        inlineAssets
+      };
+      currentReport = {
+        score,
+        timestamp: new Date().toISOString(),
+        metrics,
+        issues
+      };
+
+      // Update circular gauge
+      const circumference = 2 * Math.PI * 50; // ~314.159
+      const offset = circumference - (score / 100) * circumference;
+      el.scoreRing.style.strokeDashoffset = offset;
+      el.scoreValue.textContent = score;
+      if (score >= 90) {
+        el.scoreRing.setAttribute('stroke', '#10b981');
+        el.scoreLabel.textContent = 'Excellent Accessibility & DOM Health';
+        el.scoreSubtext.textContent = 'Great job! Very few or no issues were detected in this HTML.';
+      } else if (score >= 60) {
+        el.scoreRing.setAttribute('stroke', '#f59e0b');
+        el.scoreLabel.textContent = 'Needs Improvement';
+        el.scoreSubtext.textContent = 'Review the warnings and recommendations below to improve quality.';
+      } else {
+        el.scoreRing.setAttribute('stroke', '#ef4444');
+        el.scoreLabel.textContent = 'Poor Accessibility / DOM Health';
+        el.scoreSubtext.textContent = 'Several critical issues were found. Use the copyable fixes below.';
+      }
+
+      // Metrics (guarded in case metric elements are hidden/removed)
+      if (el.metricNodes) el.metricNodes.textContent = metrics.nodes.toLocaleString();
+      if (el.metricDepth) el.metricDepth.textContent = metrics.maxDepth;
+      if (el.metricImages) el.metricImages.textContent = metrics.images;
+      if (el.metricInline) el.metricInline.textContent = metrics.inlineAssets;
+
+      renderIssuesList();
+    }
+
+    function renderEmptyState() {
+      el.scoreRing.style.strokeDashoffset = 314.159;
+      el.scoreValue.textContent = '--';
+      el.scoreLabel.textContent = 'Ready to Audit';
+      el.scoreSubtext.textContent = 'Paste HTML code or load a sample on the left to inspect accessibility and DOM performance.';
+      el.countCritical.textContent = '0';
+      el.countWarning.textContent = '0';
+      el.countInfo.textContent = '0';
+      if (el.metricNodes) el.metricNodes.textContent = '0';
+      if (el.metricDepth) el.metricDepth.textContent = '0';
+      if (el.metricImages) el.metricImages.textContent = '0';
+      if (el.metricInline) el.metricInline.textContent = '0';
+      el.issuesList.innerHTML = `
+        <div class="text-center py-12 text-slate-400 dark:text-slate-500 text-sm">
+          No audit results yet. Load a sample or paste HTML to get started.
+        </div>`;
+    }
+
+    function renderIssuesList() {
+      const filtered = activeFilter === 'all'
+        ? currentReport.issues
+        : currentReport.issues.filter(i => i.severity === activeFilter);
+
+      if (filtered.length === 0) {
+        el.issuesList.innerHTML = `
+          <div class="text-center py-10 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-sm">
+            ${currentReport.issues.length === 0 ? 'No issues detected! This HTML looks clean.' : `No <strong>${activeFilter}</strong> issues found.`}
+          </div>`;
+        return;
+      }
+
+      const badgeStyles = {
+        critical: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800/60',
+        warning: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-800/60',
+        info: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-400 dark:border-sky-800/60'
+      };
+
+      el.issuesList.innerHTML = filtered.map(issue => `
+        <article class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 p-4 flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${badgeStyles[issue.severity]}">
+                ${issue.severity}
+              </span>
+              <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">${escapeHtml(issue.rule)}</h3>
+            </div>
+            <button
+              type="button"
+              class="copy-fix-btn shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 dark:hover:bg-blue-950/60 dark:hover:text-blue-300 transition-colors"
+              data-fix="${escapeHtml(issue.fix)}"
+            >
+              Copy Fix
+            </button>
+          </div>
+
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${escapeHtml(issue.explanation)}</p>
+
+          ${issue.snippet ? `
+            <div class="rounded-lg bg-slate-900 dark:bg-slate-950 text-slate-200 px-3 py-2 font-mono text-[11px] overflow-x-auto border border-slate-800">
+              <code>${escapeHtml(issue.snippet)}</code>
+            </div>
+          ` : ''}
+        </article>
+      `).join('');
+
+      // Attach click listeners for one-click Copy Fix buttons
+      el.issuesList.querySelectorAll('.copy-fix-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const fixText = btn.getAttribute('data-fix') || '';
+          copyText(fixText, 'Fix snippet copied!');
+        });
+      });
+    }
+
+    /* =========================================================================
+       EXPORT REPORTS
+       ========================================================================= */
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJson() {
+      if (!currentReport.timestamp) {
+        showToast('Run an audit first before exporting.');
+        return;
+      }
+      const json = JSON.stringify(currentReport, null, 2);
+      downloadFile('a11y-audit-report.json', json, 'application/json');
+      showToast('JSON report downloaded!');
+    }
+
+    function exportMarkdown() {
+      if (!currentReport.timestamp) {
+        showToast('Run an audit first before exporting.');
+        return;
+      }
+      const { score, timestamp, metrics, issues } = currentReport;
+      const lines = [
+        '# Web Accessibility & DOM Audit Report',
+        '',
+        `- **Date:** ${timestamp}`,
+        `- **Health Score:** ${score} / 100`,
+        `- **Total DOM Nodes:** ${metrics.nodes}`,
+        `- **Max DOM Depth:** ${metrics.maxDepth}`,
+        `- **Images Checked:** ${metrics.images}`,
+        `- **Inline Styles/Scripts:** ${metrics.inlineAssets}`,
+        '',
+        `## Issues (${issues.length})`,
+        ''
+      ];
+
+      if (issues.length === 0) {
+        lines.push('No issues found!');
+      } else {
+        issues.forEach((issue, idx) => {
+          lines.push(`### ${idx + 1}. [${issue.severity.toUpperCase()}] ${issue.rule}`);
+          lines.push(issue.explanation);
+          if (issue.snippet) {
+            lines.push('```html', issue.snippet, '```');
+          }
+          lines.push('**Suggested Fix:**', '```html', issue.fix, '```', '');
+        });
+      }
+
+      downloadFile('a11y-audit-report.md', lines.join('\n'), 'text/markdown');
+      showToast('Markdown report downloaded!');
+    }
+
+    /* =========================================================================
+       EVENT LISTENERS
+       ========================================================================= */
+    // Theme Toggle
+    el.themeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    // Presets
+    el.btnLoadBad.addEventListener('click', () => {
+      el.htmlInput.value = BAD_HTML_SAMPLE;
+      runAudit(el.htmlInput.value);
+    });
+    el.btnLoadClean.addEventListener('click', () => {
+      el.htmlInput.value = CLEAN_HTML_SAMPLE;
+      runAudit(el.htmlInput.value);
+    });
+    el.btnClear.addEventListener('click', () => {
+      el.htmlInput.value = '';
+      runAudit('');
+    });
+    el.btnRunAudit.addEventListener('click', () => {
+      runAudit(el.htmlInput.value);
+    });
+
+    // Debounced real-time auditing on input
+    let inputTimer;
+    el.htmlInput.addEventListener('input', () => {
+      clearTimeout(inputTimer);
+      inputTimer = setTimeout(() => runAudit(el.htmlInput.value), 250);
+    });
+
+    // Filter tabs
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.getAttribute('data-filter');
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.classList.remove('bg-white', 'dark:bg-slate-900', 'text-slate-900', 'dark:text-white', 'shadow-sm', 'font-semibold');
+          b.classList.add('text-slate-600', 'dark:text-slate-400', 'font-medium');
+        });
+        btn.classList.add('bg-white', 'dark:bg-slate-900', 'text-slate-900', 'dark:text-white', 'shadow-sm', 'font-semibold');
+        btn.classList.remove('text-slate-600', 'dark:text-slate-400', 'font-medium');
+        renderIssuesList();
+      });
+    });
+
+    // Exports
+    el.btnExportJson.addEventListener('click', exportJson);
+    el.btnExportMd.addEventListener('click', exportMarkdown);
+    el.btnPrintPdf.addEventListener('click', () => window.print());
+
+    /* Interactive WCAG Color Contrast Checker Logic */
+    function setBadge(elm, label, pass) {
+      elm.textContent = `${label}: ${pass ? 'PASS' : 'FAIL'}`;
+      elm.className = pass
+        ? 'px-2.5 py-1.5 rounded-lg text-center border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800/60'
+        : 'px-2.5 py-1.5 rounded-lg text-center border bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800/60';
+    }
+
+    function updateContrastChecker(fgVal, bgVal) {
+      const fgRgb = parseColorToRgb(fgVal);
+      const bgRgb = parseColorToRgb(bgVal);
+      if (!fgRgb || !bgRgb) return;
+
+      el.contrastPreview.style.color = fgVal;
+      el.contrastPreview.style.backgroundColor = bgVal;
+
+      const ratio = getContrastRatio(fgRgb, bgRgb);
+      el.contrastRatioValue.textContent = `${ratio.toFixed(2)}:1`;
+
+      setBadge(el.badgeAANormal, 'AA Normal', ratio >= 4.5);
+      setBadge(el.badgeAAANormal, 'AAA Normal', ratio >= 7.0);
+      setBadge(el.badgeAALarge, 'AA Large', ratio >= 3.0);
+      setBadge(el.badgeAAALarge, 'AAA Large', ratio >= 4.5);
+    }
+
+    el.contrastPanelToggle.addEventListener('click', () => {
+      const isHidden = el.contrastPanelBody.classList.toggle('hidden');
+      el.contrastPanelToggle.setAttribute('aria-expanded', String(!isHidden));
+      el.contrastChevron.textContent = isHidden ? 'Show' : 'Hide';
+    });
+
+    el.fgPicker.addEventListener('input', e => {
+      el.fgHex.value = e.target.value;
+      updateContrastChecker(el.fgHex.value, el.bgHex.value);
+    });
+    el.bgPicker.addEventListener('input', e => {
+      el.bgHex.value = e.target.value;
+      updateContrastChecker(el.fgHex.value, el.bgHex.value);
+    });
+    el.fgHex.addEventListener('input', e => {
+      const val = e.target.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+        el.fgPicker.value = val;
+        updateContrastChecker(val, el.bgHex.value);
+      }
+    });
+    el.bgHex.addEventListener('input', e => {
+      const val = e.target.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+        el.bgPicker.value = val;
+        updateContrastChecker(el.fgHex.value, val);
+      }
+    });
+
+    /* File Upload & Drag-and-Drop Handlers */
+    function handleFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        el.htmlInput.value = ev.target.result || '';
+        runAudit(el.htmlInput.value);
+        showToast(`Loaded ${file.name}`);
+      };
+      reader.onerror = () => {
+        showToast('Failed to read file.');
+      };
+      reader.readAsText(file);
+    }
+
+    el.fileInput.addEventListener('change', e => {
+      const file = e.target.files ? e.target.files[0] : null;
+      handleFile(file);
+    });
+
+    ['dragenter', 'dragover'].forEach(evtName => {
+      el.dropZone.addEventListener(evtName, e => {
+        e.preventDefault();
+        e.stopPropagation();
+        el.dropZone.classList.add('border-blue-500', 'bg-blue-50/50', 'dark:bg-blue-950/20');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evtName => {
+      el.dropZone.addEventListener(evtName, e => {
+        e.preventDefault();
+        e.stopPropagation();
+        el.dropZone.classList.remove('border-blue-500', 'bg-blue-50/50', 'dark:bg-blue-950/20');
+      });
+    });
+    el.dropZone.addEventListener('drop', e => {
+      const file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+      handleFile(file);
+    });
+
+    // Load the Bad Sample on initial visit so the dashboard is immediately engaging
+    window.addEventListener('DOMContentLoaded', () => {
+      el.htmlInput.value = BAD_HTML_SAMPLE;
+      runAudit(el.htmlInput.value);
+      updateContrastChecker(el.fgHex.value, el.bgHex.value);
+    });
+  </script>
+</body>
+</html>
