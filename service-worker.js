@@ -1,9 +1,10 @@
 // service-worker.js
-const CACHE_NAME = 'docucraft-cache-v2';
+const CACHE_NAME = 'docucraft-cache-v3';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json'
+  '/a11y_auditor.html'
 ];
 
 // 1. Safe install: caches each asset individually so a single missing file won't break installation
