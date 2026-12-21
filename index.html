@@ -1375,8 +1375,8 @@ function downloadNoticeFormat() {
   triggerDownload(URL.createObjectURL(blob), 'Formatted_Document.txt');
 }
 </script>
-      <!-- 1. Tool Card (Add inside #toolsGrid in index.html) -->
-<div class="tool-card" data-cat="generator" onclick="openCodeCompilerModal()">
+     <!-- 1. Tool Card (Add inside #toolsGrid in index.html) -->
+<div class="tool-card" data-cat="generator" role="button" tabindex="0" onclick="openCodeCompilerModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCodeCompilerModal();}">
   <div class="tool-icon" style="background:#0f172a; color:#38bdf8;"><i class="fa-solid fa-code"></i></div>
   <h3>HTML / CSS / JS Compiler <span class="badge-new">NEW</span></h3>
   <p>Write, run, and preview HTML, CSS, and JavaScript live with console output.</p>
@@ -1385,22 +1385,22 @@ function downloadNoticeFormat() {
 
 <!-- 2. Modal (Add with other .calc-modal blocks) -->
 <div class="calc-modal" id="codeCompilerModal" onclick="if(event.target === this) closeCodeCompilerModal()">
-  <div class="calc-box" style="max-width:860px; width:96%; background:#0b0f19; color:#f8fafc; border:1px solid #1e293b;">
-    <button class="calc-close" onclick="closeCodeCompilerModal()" style="color:#94a3b8;">&times;</button>
+  <div class="calc-box" style="max-width:860px; width:96%; max-height:90vh; overflow-y:auto; background:#0b0f19; color:#f8fafc; border:1px solid #1e293b;">
+    <button type="button" class="calc-close" aria-label="Close compiler" onclick="closeCodeCompilerModal()" style="color:#94a3b8; cursor:pointer;">&times;</button>
     <h3 style="color:#f8fafc;"><i class="fa-solid fa-code" style="color:#38bdf8;"></i> HTML / CSS / JS Live Compiler</h3>
 
     <!-- Tabs & Action Buttons -->
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button type="button" class="cc-tab-btn active" data-lang="html" onclick="switchCompilerTab('html', this)" style="padding:6px 12px; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#60a5fa; font-weight:600; font-size:12.5px;">index.html</button>
-        <button type="button" class="cc-tab-btn" data-lang="css" onclick="switchCompilerTab('css', this)" style="padding:6px 12px; border-radius:6px; border:1px solid #1e293b; background:#0f172a; color:#94a3b8; font-weight:600; font-size:12.5px;">style.css</button>
-        <button type="button" class="cc-tab-btn" data-lang="js" onclick="switchCompilerTab('js', this)" style="padding:6px 12px; border-radius:6px; border:1px solid #1e293b; background:#0f172a; color:#94a3b8; font-weight:600; font-size:12.5px;">script.js</button>
+        <button type="button" class="cc-tab-btn active" data-lang="html" onclick="switchCompilerTab('html', this)" style="padding:6px 12px; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#60a5fa; font-weight:600; font-size:12.5px; cursor:pointer;">index.html</button>
+        <button type="button" class="cc-tab-btn" data-lang="css" onclick="switchCompilerTab('css', this)" style="padding:6px 12px; border-radius:6px; border:1px solid #1e293b; background:#0f172a; color:#94a3b8; font-weight:600; font-size:12.5px; cursor:pointer;">style.css</button>
+        <button type="button" class="cc-tab-btn" data-lang="js" onclick="switchCompilerTab('js', this)" style="padding:6px 12px; border-radius:6px; border:1px solid #1e293b; background:#0f172a; color:#94a3b8; font-weight:600; font-size:12.5px; cursor:pointer;">script.js</button>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button type="button" onclick="runCompilerCode()" style="padding:6px 12px; border-radius:6px; border:none; background:#16a34a; color:#fff; font-weight:700; font-size:12.5px;">&#9654; Run</button>
-        <button type="button" onclick="copyCompilerCode()" style="padding:6px 10px; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-weight:600; font-size:12px;">Copy</button>
-        <button type="button" onclick="downloadCompilerHtml()" style="padding:6px 10px; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-weight:600; font-size:12px;">Download</button>
-        <button type="button" onclick="resetCompilerCode()" style="padding:6px 10px; border-radius:6px; border:none; background:#7f1d1d; color:#fecaca; font-weight:600; font-size:12px;">Reset</button>
+        <button type="button" onclick="runCompilerCode()" style="padding:6px 12px; border-radius:6px; border:none; background:#16a34a; color:#fff; font-weight:700; font-size:12.5px; cursor:pointer;">&#9654; Run</button>
+        <button type="button" onclick="copyCompilerCode()" style="padding:6px 10px; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-weight:600; font-size:12px; cursor:pointer;">Copy</button>
+        <button type="button" onclick="downloadCompilerHtml()" style="padding:6px 10px; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-weight:600; font-size:12px; cursor:pointer;">Download</button>
+        <button type="button" onclick="resetCompilerCode()" style="padding:6px 10px; border-radius:6px; border:none; background:#7f1d1d; color:#fecaca; font-weight:600; font-size:12px; cursor:pointer;">Reset</button>
       </div>
     </div>
 
@@ -1408,19 +1408,19 @@ function downloadNoticeFormat() {
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px;">
       <!-- Code Editor -->
       <div style="display:flex; flex-direction:column;">
-        <label style="font-size:11.5px; color:#94a3b8; margin-bottom:4px;">Code Editor</label>
+        <label for="ccEditorArea" style="font-size:11.5px; color:#94a3b8; margin-bottom:4px;">Code Editor</label>
         <textarea id="ccEditorArea" spellcheck="false" oninput="saveCompilerDraft()" style="width:100%; height:260px; background:#111827; color:#e2e8f0; border:1px solid #334155; border-radius:8px; padding:12px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; line-height:1.5; resize:vertical;"></textarea>
       </div>
 
       <!-- Live Preview + Console -->
       <div style="display:flex; flex-direction:column; gap:8px;">
         <div>
-          <label style="font-size:11.5px; color:#94a3b8; margin-bottom:4px; display:block;">Live Preview</label>
+          <label for="ccPreviewFrame" style="font-size:11.5px; color:#94a3b8; margin-bottom:4px; display:block;">Live Preview</label>
           <iframe id="ccPreviewFrame" sandbox="allow-scripts" style="width:100%; height:180px; background:#ffffff; border:1px solid #334155; border-radius:8px;"></iframe>
         </div>
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
-            <label style="font-size:11.5px; color:#94a3b8;">Console Output</label>
+            <span style="font-size:11.5px; color:#94a3b8;">Console Output</span>
             <button type="button" onclick="clearCompilerConsole()" style="background:none; border:none; color:#38bdf8; font-size:11px; cursor:pointer;">Clear</button>
           </div>
           <div id="ccConsoleBox" style="height:68px; overflow-y:auto; background:#090d16; border:1px solid #1e293b; border-radius:8px; padding:6px 10px; font-family:monospace; font-size:11.5px; color:#cbd5e1;"></div>
@@ -4482,37 +4482,297 @@ async function renderTrimmedWav() {
   }
 }
 
-// 2. Audio & Video Media Info Inspector
-function openMediaInfoInspectorModal() { showModal('mediaInfoInspectorModal'); }
-function closeMediaInfoInspectorModal() { hideModal('mediaInfoInspectorModal'); }
+(() => {
+  if (window.__docuCraftAudioLabFinal) return;
+  window.__docuCraftAudioLabFinal = true;
 
-function inspectMediaFile(e) {
-  const file = e.target.files?.[0];
-  const area = document.getElementById('miInfoArea');
-  if (!file || !area) return;
+  // 1. Audio Trim, Speed & Gain Lab
+  let alSelectedFile = null;
+  let alPreviewUrl = null;
+  let alAudioCtx = null;
+  let alGainNode = null;
+  let alSourceBound = false;
 
-  const tempEl = document.createElement(file.type.startsWith('video/') ? 'video' : 'audio');
-  const url = URL.createObjectURL(file);
-  tempEl.preload = 'metadata';
-  tempEl.src = url;
+  function fallbackDownloadUrl(url, filename) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
 
-  tempEl.onloadedmetadata = () => {
-    const extra = file.type.startsWith('video/')
-      ? `Resolution : ${tempEl.videoWidth} x ${tempEl.videoHeight} px`
-      : `Media Kind : Audio Track`;
-    area.value = [
-      '======== MEDIA INFO & CODEC CHECK ========',
+  function safeTriggerDownload(url, filename) {
+    if (typeof window.triggerDownload === "function") {
+      try {
+        window.triggerDownload(url, filename);
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        return;
+      } catch {
+        // Fallback below
+      }
+    }
+    fallbackDownloadUrl(url, filename);
+  }
+
+  function ensurePreviewGainGraph(player) {
+    if (!player) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    if (!alAudioCtx) {
+      alAudioCtx = new AudioCtx();
+      alGainNode = alAudioCtx.createGain();
+      alGainNode.connect(alAudioCtx.destination);
+    }
+    if (!alSourceBound) {
+      try {
+        alAudioCtx.createMediaElementSource(player).connect(alGainNode);
+        alSourceBound = true;
+      } catch {
+        // Fallback to element volume if CORS/graph restricts binding
+      }
+    }
+  }
+
+  function openAudioLabStudioModal() {
+    if (typeof window.openModalSafe === "function") {
+      window.openModalSafe("audioLabStudioModal");
+    } else if (typeof window.showModal === "function") {
+      window.showModal("audioLabStudioModal");
+    }
+  }
+
+  function closeAudioLabStudioModal() {
+    const p = document.getElementById("alPreviewPlayer");
+    if (p) {
+      p.pause();
+      p.removeAttribute("src");
+      p.load();
+    }
+    if (alPreviewUrl) {
+      URL.revokeObjectURL(alPreviewUrl);
+      alPreviewUrl = null;
+    }
+    if (typeof window.closeModalSafe === "function") {
+      window.closeModalSafe("audioLabStudioModal");
+    } else if (typeof window.hideModal === "function") {
+      window.hideModal("audioLabStudioModal");
+    }
+  }
+
+  function loadAudioLabFile(e) {
+    const file = e?.target?.files?.[0];
+    if (!file) return;
+
+    alSelectedFile = file;
+    if (alPreviewUrl) URL.revokeObjectURL(alPreviewUrl);
+    alPreviewUrl = URL.createObjectURL(file);
+
+    const player = document.getElementById("alPreviewPlayer");
+    if (player) {
+      player.src = alPreviewUrl;
+      player.load();
+      applyAudioLabControls();
+    }
+
+    const st = document.getElementById("alStatusArea");
+    if (st) {
+      st.value = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+    }
+  }
+
+  function applyAudioLabControls() {
+    const speedRaw = parseFloat(document.getElementById("alSpeedRange")?.value);
+    const gainRaw = parseInt(document.getElementById("alGainRange")?.value, 10);
+    const speed = Number.isFinite(speedRaw) ? Math.max(0.5, Math.min(2.0, speedRaw)) : 1.0;
+    const gainPct = Number.isFinite(gainRaw) ? Math.max(0, Math.min(200, gainRaw)) : 100;
+
+    const sLbl = document.getElementById("alSpeedVal");
+    const gLbl = document.getElementById("alGainVal");
+    if (sLbl) sLbl.textContent = speed.toFixed(1);
+    if (gLbl) gLbl.textContent = String(gainPct);
+
+    const player = document.getElementById("alPreviewPlayer");
+    if (player) {
+      player.playbackRate = speed;
+      ensurePreviewGainGraph(player);
+      if (alAudioCtx && alAudioCtx.state === "suspended") {
+        alAudioCtx.resume().catch(() => {});
+      }
+      if (alGainNode && alSourceBound) {
+        alGainNode.gain.value = gainPct / 100;
+      } else {
+        player.volume = Math.min(1, gainPct / 100);
+      }
+    }
+  }
+
+  function encodeWavFromBuffer(audioBuffer) {
+    const numChannels = audioBuffer.numberOfChannels;
+    const sampleRate = audioBuffer.sampleRate;
+    const dataLength = audioBuffer.length * numChannels * 2;
+    const buffer = new ArrayBuffer(44 + dataLength);
+    const view = new DataView(buffer);
+
+    const writeStr = (off, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+    };
+
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + dataLength, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, numChannels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * numChannels * 2, true);
+    view.setUint16(32, numChannels * 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, dataLength, true);
+
+    let offset = 44;
+    for (let i = 0; i < audioBuffer.length; i++) {
+      for (let ch = 0; ch < numChannels; ch++) {
+        const sample = Math.max(-1, Math.min(1, audioBuffer.getChannelData(ch)[i]));
+        view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+        offset += 2;
+      }
+    }
+    return new Blob([buffer], { type: "audio/wav" });
+  }
+
+  async function renderTrimmedWav() {
+    const st = document.getElementById("alStatusArea");
+    if (!alSelectedFile) {
+      if (st) st.value = "Please choose an audio or video file first.";
+      return;
+    }
+
+    let decodeCtx = null;
+    try {
+      if (st) st.value = "Decoding and rendering WAV...";
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      decodeCtx = new AudioCtx();
+      const arrayBuf = await alSelectedFile.arrayBuffer();
+      const decoded = await decodeCtx.decodeAudioData(arrayBuf.slice(0));
+
+      const startSec = Math.max(0, parseFloat(document.getElementById("alTrimStart")?.value) || 0);
+      const rawEnd = parseFloat(document.getElementById("alTrimEnd")?.value) || 0;
+      const endSec = rawEnd > 0 ? Math.min(decoded.duration, rawEnd) : decoded.duration;
+      if (startSec >= endSec) {
+        if (st) st.value = `Invalid trim range: start (${startSec}s) >= end (${endSec.toFixed(2)}s).`;
+        return;
+      }
+
+      const speedRaw = parseFloat(document.getElementById("alSpeedRange")?.value);
+      const speed = Number.isFinite(speedRaw) ? Math.max(0.5, Math.min(2.0, speedRaw)) : 1.0;
+      const gainMult = (parseInt(document.getElementById("alGainRange")?.value, 10) || 100) / 100;
+
+      const segmentSec = endSec - startSec;
+      const renderedLength = Math.max(1, Math.ceil((segmentSec / speed) * decoded.sampleRate));
+      const offline = new OfflineAudioContext(decoded.numberOfChannels, renderedLength, decoded.sampleRate);
+
+      const src = offline.createBufferSource();
+      src.buffer = decoded;
+      src.playbackRate.value = speed;
+
+      const gainCtrl = offline.createGain();
+      gainCtrl.gain.value = gainMult;
+
+      src.connect(gainCtrl);
+      gainCtrl.connect(offline.destination);
+      src.start(0, startSec, segmentSec);
+
+      const rendered = await offline.startRendering();
+      const wavBlob = encodeWavFromBuffer(rendered);
+      const baseName = alSelectedFile.name.replace(/\.[^/.]+$/, "") || "Trimmed_Audio";
+      const outName = `${baseName}_trimmed.wav`;
+
+      safeTriggerDownload(URL.createObjectURL(wavBlob), outName);
+      if (st) {
+        st.value = `Exported ${outName} (${startSec.toFixed(1)}s - ${endSec.toFixed(1)}s, Speed ${speed.toFixed(1)}x, Gain ${Math.round(gainMult * 100)}%).`;
+      }
+    } catch (err) {
+      if (st) st.value = "Could not decode media track in browser: " + (err?.message || err);
+    } finally {
+      if (decodeCtx) decodeCtx.close().catch(() => {});
+    }
+  }
+
+  // 2. Audio & Video Media Info Inspector
+  function openMediaInfoInspectorModal() {
+    if (typeof window.openModalSafe === "function") {
+      window.openModalSafe("mediaInfoInspectorModal");
+    } else if (typeof window.showModal === "function") {
+      window.showModal("mediaInfoInspectorModal");
+    }
+  }
+
+  function closeMediaInfoInspectorModal() {
+    if (typeof window.closeModalSafe === "function") {
+      window.closeModalSafe("mediaInfoInspectorModal");
+    } else if (typeof window.hideModal === "function") {
+      window.hideModal("mediaInfoInspectorModal");
+    }
+  }
+
+  function inspectMediaFile(e) {
+    const file = e?.target?.files?.[0];
+    const area = document.getElementById("miInfoArea");
+    if (!file || !area) return;
+
+    const isVideo = file.type.startsWith("video/");
+    const tempEl = document.createElement(isVideo ? "video" : "audio");
+    const url = URL.createObjectURL(file);
+    tempEl.preload = "metadata";
+    tempEl.src = url;
+
+    const baseHeader = [
+      "======== MEDIA INFO & CODEC CHECK ========",
       `File Name  : ${file.name}`,
-      `MIME Type  : ${file.type || 'Unknown'}`,
-      `File Size  : ${(file.size / (1024 * 1024)).toFixed(2)} MB (${(file.size / 1024).toFixed(1)} KB)`,
-      `Duration   : ${Number.isFinite(tempEl.duration) ? tempEl.duration.toFixed(2) + ' sec' : 'N/A'}`,
-      extra,
-      '=========================================='
-    ].join('\n');
-    URL.revokeObjectURL(url);
-  };
-}
+      `MIME Type  : ${file.type || "Unknown"}`,
+      `File Size  : ${(file.size / (1024 * 1024)).toFixed(2)} MB (${(file.size / 1024).toFixed(1)} KB)`
+    ];
 
+    tempEl.onloadedmetadata = () => {
+      const extra = isVideo
+        ? `Resolution : ${tempEl.videoWidth} x ${tempEl.videoHeight} px`
+        : "Media Kind : Audio Track";
+      area.value = [
+        ...baseHeader,
+        `Duration   : ${Number.isFinite(tempEl.duration) ? tempEl.duration.toFixed(2) + " sec" : "N/A"}`,
+        extra,
+        "=========================================="
+      ].join("\n");
+      URL.revokeObjectURL(url);
+    };
+
+    tempEl.onerror = () => {
+      area.value = [
+        ...baseHeader,
+        "Duration   : N/A (codec not supported in browser)",
+        isVideo ? "Resolution : N/A" : "Media Kind : Audio Track",
+        "=========================================="
+      ].join("\n");
+      URL.revokeObjectURL(url);
+    };
+  }
+
+  Object.assign(window, {
+    openAudioLabStudioModal,
+    closeAudioLabStudioModal,
+    loadAudioLabFile,
+    applyAudioLabControls,
+    renderTrimmedWav,
+    openMediaInfoInspectorModal,
+    closeMediaInfoInspectorModal,
+    inspectMediaFile
+  });
+})();
 // 3. Tone, Noise & Wave Generator
 let twAudioCtx = null;
 let twStopFn = null;
