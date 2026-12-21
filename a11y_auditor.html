@@ -441,7 +441,7 @@
         return;
       }
 
-      const doc = new DOMParser().parseFromString(trimmed, 'text/html');
+     const doc = new DOMParser().parseFromString(DOMPurify.sanitize(trimmed), 'text/html');
       const issues = [];
       let issueId = 1;
 
