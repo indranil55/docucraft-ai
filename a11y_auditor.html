@@ -95,7 +95,7 @@
             <p class="text-xs font-medium text-slate-700 dark:text-slate-300">
               Drag &amp; drop an <code class="font-mono text-blue-600 dark:text-blue-400">.html</code> file here, or <span class="underline">browse</span>
             </p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">Parsed instantly in your browser via DOMParser</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Parsed safely in your browser via DOMParser</p>
           </div>
         </div>
 
@@ -199,7 +199,7 @@
               <div class="md:col-span-5 flex flex-col gap-2">
                 <div class="flex items-baseline justify-between bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5">
                   <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Contrast Ratio</span>
-                  <span id="contrastRatioValue" class="text-2xl font-bold tracking-tight">17.85:1</span>
+                  <span id="contrastRatioValue" class="text-2xl font-bold tracking-tight">21.00:1</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2 text-[11px] font-bold">
                   <div id="badgeAANormal" class="px-2.5 py-1.5 rounded-lg text-center border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800/60">AA Normal: PASS</div>
@@ -431,6 +431,13 @@
       return max;
     }
 
+    function parseHtmlForAudit(rawHtml) {
+      const sanitizedForParse = String(rawHtml || '')
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+        .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+      return new DOMParser().parseFromString(sanitizedForParse, 'text/html');
+    }
+
     function runAudit(rawHtml) {
       const trimmed = String(rawHtml || '').trim();
       el.charCount.textContent = `${rawHtml.length.toLocaleString()} characters`;
@@ -441,7 +448,7 @@
         return;
       }
 
-      const doc = new DOMParser().parseFromString(trimmed, 'text/html');
+      const doc = parseHtmlForAudit(trimmed);
       const issues = [];
       let issueId = 1;
 
@@ -504,7 +511,9 @@
 
       const allNodes = doc.querySelectorAll('*').length;
       const maxDepth = getMaxDomDepth(doc.body || doc.documentElement);
-      const inlineAssets = doc.querySelectorAll('style').length + Array.from(doc.querySelectorAll('script')).filter(s => !s.hasAttribute('src')).length;
+      const inlineStyleCount = (trimmed.match(/<style\b/gi) || []).length;
+      const inlineScriptCount = (trimmed.match(/<script(?![^>]*\bsrc=)[^>]*>/gi) || []).length;
+      const inlineAssets = inlineStyleCount + inlineScriptCount;
 
       const criticalCount = issues.filter(i => i.severity === 'critical').length;
       const warningCount = issues.filter(i => i.severity === 'warning').length;
