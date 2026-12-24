@@ -1,5 +1,5 @@
 // service-worker.js
-const CACHE_NAME = 'docucraft-cache-v4';
+const CACHE_NAME = 'docucraft-cache-v5';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -7,7 +7,7 @@ const ASSETS_TO_CACHE = [
   '/a11y_auditor.html'
 ];
 
-// 1. Safe install: caches each asset individually so a single missing file won't break installation
+// 1. Safe install
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
@@ -35,7 +35,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// 3. Fetch: Instant loading from cache with background network update
+// 3. Fetch
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
@@ -43,6 +43,12 @@ self.addEventListener('fetch', (event) => {
 
   // Bypass third-party requests (AdSense, Analytics, CDNs)
   if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // CRITICAL: Never cache ads.txt, robots.txt, or sitemap.xml
+  const BYPASS_PATHS = ['/ads.txt', '/robots.txt', '/sitemap.xml'];
+  if (BYPASS_PATHS.includes(url.pathname)) {
     return;
   }
 
@@ -59,7 +65,6 @@ self.addEventListener('fetch', (event) => {
         .catch(() => null);
 
       if (cachedResponse) {
-        // Stale-while-revalidate in background
         event.waitUntil(networkFetch);
         return cachedResponse;
       }
