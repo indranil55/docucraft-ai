@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Blog & Guides - DocuCraft AI</title>
-  <meta name="description" content="Helpful guides on resizing exam photos in KB, merging PDFs securely in your browser, and using free client-side utilities on DocuCraft AI.">
+  <title>Blog & Complete Tool Guides - DocuCraft AI</title>
+  <meta name="description" content="Complete guides on resizing exam photos in KB, merging PDFs securely in your browser, using EMI/SIP & GPA calculators, and running A11y & DOM audits on DocuCraft AI.">
   <meta name="author" content="Indranil Ruidas">
   <link rel="canonical" href="https://docucraftai.website/blog.html">
 
@@ -33,7 +33,7 @@
       padding: 40px 20px;
     }
     .container {
-      max-width: 820px;
+      max-width: 860px;
       margin: 0 auto;
       background: #111827;
       padding: 32px;
@@ -42,10 +42,12 @@
       line-height: 1.8;
     }
     h1 { margin-top: 0; color: #3b82f6; font-size: 2rem; line-height: 1.3; }
-    h2 { color: #ffffff; font-size: 1.35rem; margin-top: 28px; margin-bottom: 10px; }
-    h3 { color: #e2e8f0; font-size: 1.1rem; margin-top: 20px; margin-bottom: 8px; }
+    h2 { color: #ffffff; font-size: 1.4rem; margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid #1f2937; padding-bottom: 6px; }
+    h3 { color: #e2e8f0; font-size: 1.12rem; margin-top: 20px; margin-bottom: 8px; }
     p, li { margin-bottom: 14px; color: #cbd5e1; }
     ul, ol { padding-left: 22px; margin-bottom: 18px; }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
     .meta { font-size: 13px; color: #94a3b8; margin-bottom: 24px; border-bottom: 1px solid #1f2937; padding-bottom: 12px; }
     .back-btn {
       display: inline-block;
@@ -58,7 +60,17 @@
       font-weight: 600;
       font-size: 14px;
     }
-    .back-btn:hover { background: #1d4ed8; }
+    .back-btn:hover { background: #1d4ed8; text-decoration: none; }
+    .toc {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      padding: 16px 20px;
+      border-radius: 10px;
+      margin-bottom: 28px;
+    }
+    .toc strong { color: #f8fafc; display: block; margin-bottom: 8px; }
+    .toc ul { margin: 0; padding-left: 18px; }
+    .toc li { margin-bottom: 6px; font-size: 14px; }
     .tip-box {
       background: #1e293b;
       border-left: 4px solid #3b82f6;
@@ -67,7 +79,7 @@
       margin: 20px 0;
     }
     .page-footer {
-      margin-top: 36px;
+      margin-top: 40px;
       padding-top: 20px;
       border-top: 1px solid #1f2937;
       display: flex;
@@ -81,56 +93,96 @@
     .footer-links { display: flex; flex-wrap: wrap; gap: 14px; }
     .footer-links a { color: #94a3b8; text-decoration: none; }
     .footer-links a:hover { color: #ffffff; }
+    @media (max-width: 600px) {
+      .container { padding: 20px; }
+      h1 { font-size: 1.55rem; }
+      h2 { font-size: 1.25rem; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <a href="index.html" class="back-btn">&larr; Back to Home</a>
-    <h1>Why Privacy-First Browser Tools Matter: A Complete Guide to Using DocuCraft AI</h1>
-    <div class="meta">Published by Indranil Ruidas &bull; Category: Productivity &amp; Security &bull; Reading Time: 4 min</div>
+    <h1>Complete Guide to DocuCraft AI: Privacy-First Browser Tools for Everyday Work</h1>
+    <div class="meta">Published by Indranil Ruidas &bull; Updated: December 2026 &bull; Category: Productivity, Security &amp; Tutorials &bull; Reading Time: 7 min</div>
 
-    <p>Every day, millions of students, job applicants, and office professionals need to perform quick digital tasks—resizing a passport photo to a specific KB limit for an exam form, merging multiple PDF documents into one file, or calculating loan EMIs. Unfortunately, many online websites force users to upload their sensitive files to unknown third-party servers, require mandatory sign-ups, or hide basic features behind paywalls.</p>
+    <p>Every day, millions of students, job applicants, developers, and office professionals need fast, reliable digital tools—whether it is resizing a passport photo to an exact KB limit for an exam form, merging multiple PDF documents into one clean file, calculating loan EMIs, or auditing a web page for accessibility. Unfortunately, most free websites force users to upload sensitive documents to remote servers, require account sign-ups, or show intrusive pop-ups.</p>
 
-    <p><strong>DocuCraft AI</strong> (<a href="https://docucraftai.website/" style="color:#60a5fa; text-decoration:none;">docucraftai.website</a>) was built to solve this exact problem by offering fast, free, and privacy-first utilities that run directly inside your web browser.</p>
+    <p><strong>DocuCraft AI</strong> (<a href="https://docucraftai.website/">docucraftai.website</a>) was built to solve this problem by offering a comprehensive suite of free, privacy-first browser utilities that run directly on your device using client-side processing.</p>
 
-    <h2>How Client-Side Processing Protects Your Files</h2>
-    <p>Traditional web tools work by uploading your PDFs, ID proofs, or signatures over the internet to a remote server, processing them there, and sending the result back. This creates unnecessary privacy risks—especially when dealing with personal documents like marksheets, resumes, or bank statements.</p>
-    <p>With client-side processing, your browser acts as the engine. Using modern web technologies (HTML5 Canvas, JavaScript, and local browser storage), DocuCraft AI handles your files right on your phone or laptop. Your data never leaves your device, making the entire workflow both faster and much safer.</p>
-
-    <h2>Step-by-Step: Resizing Exam Photos &amp; Signatures in KB</h2>
-    <p>Applying for government exams or college admissions often comes with strict file-size rules (such as 20 KB to 50 KB for a photo, or 10 KB to 20 KB for a signature). Here is how to get the exact size without losing clarity:</p>
-    <ol>
-      <li>Open the <strong>Photo KB Resizer</strong> tool on the DocuCraft AI homepage.</li>
-      <li>Select your photo or signature from your gallery or computer.</li>
-      <li>Enter your required target file size in KB and adjust dimensions if needed.</li>
-      <li>Preview the compressed image directly on your screen to confirm the text or face remains clear.</li>
-      <li>Click <strong>Download</strong> to save the ready-to-upload JPG or PNG file immediately.</li>
-    </ol>
-
-    <div class="tip-box">
-      <strong>Quick Tip:</strong> Always photograph your signature on a plain white sheet of paper in bright natural light before resizing. This ensures a clean background and prevents rejection on application portals.
+    <div class="toc">
+      <strong>In This Guide:</strong>
+      <ul>
+        <li><a href="#privacy">1. Why Client-Side Processing Protects Your Privacy</a></li>
+        <li><a href="#photo-resizer">2. Step-by-Step: Resizing Exam Photos &amp; Signatures in KB</a></li>
+        <li><a href="#pdf-tools">3. How to Merge, Split &amp; Organize PDFs Safely</a></li>
+        <li><a href="#calculators">4. Everyday Financial &amp; Student Calculators (EMI, SIP &amp; GPA)</a></li>
+        <li><a href="#a11y-auditor">5. Checking Accessibility with the A11y &amp; DOM Quick Auditor</a></li>
+        <li><a href="#offline-pwa">6. Using DocuCraft AI Offline as a Progressive Web App (PWA)</a></li>
+        <li><a href="#faq">7. Frequently Asked Questions (FAQ)</a></li>
+      </ul>
     </div>
 
-    <h2>Organizing PDFs &amp; Daily Tasks in One Place</h2>
-    <p>Beyond exam preparation, DocuCraft AI brings together everyday utilities so you do not have to install separate apps or clutter your device storage:</p>
+    <h2 id="privacy">1. Why Client-Side Processing Protects Your Privacy</h2>
+    <p>Traditional online tools upload your PDFs, ID proofs, marksheets, or signatures to a third-party cloud server, process them remotely, and send the converted file back. This creates unnecessary data privacy risks and slows down your workflow on weak internet connections.</p>
+    <p>DocuCraft AI works differently. By leveraging modern browser technologies (HTML5 Canvas, JavaScript, and local processing), your phone or computer handles every task directly inside the browser. Your files never leave your device, making every tool faster, safer, and completely free from backend upload limits.</p>
+
+    <h2 id="photo-resizer">2. Step-by-Step: Resizing Exam Photos &amp; Signatures in KB</h2>
+    <p>Government exam portals (such as SSC, Railway, Banking, and State PSC) and college admission forms enforce strict file-size requirements—typically <strong>20 KB to 50 KB</strong> for passport photographs and <strong>10 KB to 20 KB</strong> for signatures. Here is how to prepare your files in seconds:</p>
+    <ol>
+      <li>Open the <strong>Photo KB Resizer</strong> tool on the DocuCraft AI homepage.</li>
+      <li>Select your passport photo or signature image from your mobile gallery or computer.</li>
+      <li>Enter your required target file size in KB and adjust the pixel dimensions if specified by your exam notification.</li>
+      <li>Use the live preview to confirm that your face or signature text stays sharp and readable.</li>
+      <li>Click <strong>Download</strong> to save the ready-to-upload JPG or PNG file immediately.</li>
+    </ol>
+    <div class="tip-box">
+      <strong>Pro Tip:</strong> Always photograph your signature on a plain white sheet of paper in bright natural light before compressing it. This keeps the background clean and helps avoid portal rejection due to shadows or low contrast.
+    </div>
+
+    <h2 id="pdf-tools">3. How to Merge, Split &amp; Organize PDFs Safely</h2>
+    <p>Whether you are submitting scanned educational certificates for a job application or sending multiple invoices in a single email, keeping PDFs well-organized saves time and prevents confusion.</p>
     <ul>
-      <li><strong>PDF Merge &amp; Split:</strong> Combine scanned certificates into one clean PDF or extract only the pages you need for sharing.</li>
-      <li><strong>Financial &amp; Study Calculators:</strong> Estimate monthly loan EMIs, SIP returns, or track college attendance and GPA/CGPA quickly.</li>
-      <li><strong>Offline PWA Support:</strong> Once loaded, many tools work reliably even on slow or unstable internet connections.</li>
+      <li><strong>PDF Merge:</strong> Combine multiple PDF files into one neatly ordered document without uploading private records to external servers.</li>
+      <li><strong>PDF Split &amp; Extract:</strong> Pull out specific pages from a large PDF report so you only share the exact information required.</li>
+      <li><strong>Images to PDF:</strong> Convert multiple JPG or PNG scans directly into a single portable document ready for printing or uploading.</li>
     </ul>
 
-    <h2>Frequently Asked Questions (FAQ)</h2>
-    <h3>Are the tools on DocuCraft AI really free?</h3>
-    <p>Yes. All core utilities on DocuCraft AI are completely free to use without requiring account registration or credit card details.</p>
+    <h2 id="calculators">4. Everyday Financial &amp; Student Calculators</h2>
+    <p>To save you from installing separate calculator apps, DocuCraft AI includes quick, accurate utilities tailored for daily financial planning and academics:</p>
+    <ul>
+      <li><strong>Loan EMI &amp; SIP Calculators:</strong> Estimate monthly loan installments, total interest payable, or long-term mutual fund SIP returns with clear breakdowns.</li>
+      <li><strong>Age &amp; Percentage Calculators:</strong> Quickly verify exact age eligibility for competitive exams or convert marks into percentages.</li>
+      <li><strong>GPA / CGPA &amp; Attendance Trackers:</strong> Help college and school students stay on top of semester grades and minimum attendance requirements.</li>
+    </ul>
 
-    <h3>Can I use these tools on my mobile phone?</h3>
-    <p>Absolutely. The interface is designed to be mobile-responsive, so you can resize photos, merge PDFs, and run calculations smoothly from both smartphones and desktop browsers.</p>
+    <h2 id="a11y-auditor">5. Checking Accessibility with the A11y &amp; DOM Quick Auditor</h2>
+    <p>For web developers, bloggers, and site owners, DocuCraft AI also provides the dedicated <a href="a11y_auditor.html"><strong>A11y &amp; DOM Quick Auditor</strong></a>. This browser-based tool lets you inspect HTML pages before publishing by checking key usability and accessibility metrics:</p>
+    <ul>
+      <li><strong>WCAG Color Contrast Checker:</strong> Verify that text remains readable against dark or light backgrounds.</li>
+      <li><strong>Severity Filters:</strong> Quickly spot critical DOM and accessibility issues without digging through raw console logs.</li>
+      <li><strong>Instant Report Exports:</strong> Download audit findings in JSON, Markdown, or PDF formats for team reviews or documentation.</li>
+    </ul>
+
+    <h2 id="offline-pwa">6. Using DocuCraft AI Offline as a Progressive Web App (PWA)</h2>
+    <p>DocuCraft AI is engineered as a lightweight, mobile-responsive Progressive Web App (PWA). Once loaded in your browser, you can install it to your home screen for quick app-like access. Because processing happens client-side, many core tools continue to work reliably even when your internet connection is slow or temporarily offline.</p>
+
+    <h2 id="faq">7. Frequently Asked Questions (FAQ)</h2>
+    <h3>Are the tools on DocuCraft AI really free?</h3>
+    <p>Yes. All utilities on DocuCraft AI are free to use with no mandatory sign-up, subscription fees, or watermarks on your downloaded files.</p>
+
+    <h3>Are my uploaded photos and PDFs stored on any server?</h3>
+    <p>No. Because DocuCraft AI uses client-side browser processing, your documents stay locally on your device throughout the entire workflow.</p>
+
+    <h3>Can I use DocuCraft AI on my Android or iPhone?</h3>
+    <p>Yes. Every tool and guide is built with a responsive layout that works smoothly across smartphones, tablets, and desktop browsers.</p>
 
     <div class="page-footer">
       <span>&copy; 2026 DocuCraft AI Studio. All rights reserved.</span>
       <div class="footer-links">
         <a href="index.html">Home</a>
         <a href="blog.html">Blog</a>
+        <a href="a11y_auditor.html">A11y Auditor</a>
         <a href="about.html">About Us</a>
         <a href="contact.html">Contact Us</a>
         <a href="privacy.html">Privacy Policy</a>
