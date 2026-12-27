@@ -8827,5 +8827,231 @@ function shareWebsite() {
     }[tag]));
   }
 </script>
+  <!-- DocuCraft AI Unified Voice Assistant (Legacy + Registry + Safe Fallback) -->
+<script>
+  (() => {
+    const LEGACY_TOOL_MAP = [
+      { keys: ["merge"], label: "Merge PDF", toolId: "mergePdf" },
+      { keys: ["pdf to word", "word"], label: "PDF to Word", toolId: "pdfToWord" },
+      { keys: ["pdf to jpg", "jpg"], label: "PDF to JPG", toolId: "pdfToJpg" },
+      { keys: ["resize", "kb", "photo"], label: "Image Resizer", toolId: "kbResizer" },
+      { keys: ["signature", "sign"], label: "Signature Pad", toolId: "signPad" },
+      { keys: ["passport"], label: "Passport Photo Tool", toolId: "passportPhoto" },
+      { keys: ["qr"], label: "QR Code Generator", toolId: "qrGen" }
+    ];
+
+    const VOICE_ALIASES = {
+      "kb resizer": ["photo resizer", "image resizer", "size reducer", "kb size"],
+      "merge pdf": ["combine pdf", "join pdf"],
+      "compress pdf": ["reduce pdf", "pdf size"],
+      "notepad": ["notes", "text editor", "write notes"],
+      "calculator": ["scientific calculator", "calc"],
+      "translator": ["translate", "document translator"]
+    };
+
+    // Safe guards for legacy globals if a page/modal script isn't loaded yet
+    if (typeof window.triggerFirstInteractionVoice !== "function") {
+      window.triggerFirstInteractionVoice = () => {};
+    }
+    if (typeof window.openResumeMakerModal !== "function") {
+      window.openResumeMakerModal = () => {
+        const card = document.querySelector('[data-tool-name*="resume" i], [onclick*="Resume"]');
+        if (card) card.click();
+      };
+    }
+
+    function speakResponse(text) {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "en-US";
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function normalizeVoiceText(text = "") {
+      return text
+        .toLowerCase()
+        .replace(/\b(open|launch|start|show|find|search|kholo|open karo)\b/g, " ")
+        .replace(/[^\p{L}\p{N}\s]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function isSafeToolElement(el) {
+      if (el.closest("header, footer, nav.hero-quick-links")) return false;
+      const href = (el.getAttribute("href") || "").trim().toLowerCase();
+      return !["blog.html", "about.html", "contact.html"].includes(href);
+    }
+
+    function buildToolRegistry() {
+      const selectors = [
+        "[data-tool-name]",
+        ".tool-card",
+        ".tools-grid .tool-card",
+        ".popular-tools .tool-card"
+      ];
+      const seen = new Set();
+      const registry = [];
+
+      document.querySelectorAll(selectors.join(",")).forEach((el) => {
+        if (seen.has(el) || !isSafeToolElement(el)) return;
+        seen.add(el);
+
+        const rawName = (
+          el.dataset.toolName ||
+          el.querySelector("h2, h3, .tool-title, .title")?.textContent ||
+          el.getAttribute("aria-label") ||
+          ""
+        ).trim();
+
+        const normName = normalizeVoiceText(rawName);
+        if (!normName || normName.length < 2) return;
+
+        const extraAliases = (el.dataset.aliases || "")
+          .split(",")
+          .map((s) => normalizeVoiceText(s))
+          .filter(Boolean);
+
+        Object.entries(VOICE_ALIASES).forEach(([key, list]) => {
+          if (normName.includes(key) || list.some((a) => normName.includes(a))) {
+            extraAliases.push(key, ...list);
+          }
+        });
+
+        registry.push({ name: rawName, normName, aliases: [...new Set(extraAliases)], el });
+      });
+
+      return registry;
+    }
+
+    function triggerSearchFallback(rawCmd, normCmd) {
+      const searchInput =
+        document.getElementById("toolSearchInput") ||
+        document.querySelector("#searchInput, #toolSearch, input[type='search'], input[type='text']");
+
+      if (searchInput) {
+        searchInput.value = rawCmd;
+        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+        searchInput.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      if (typeof window.filterToolsBySearch === "function") {
+        window.filterToolsBySearch(normCmd);
+      } else if (typeof window.filterTools === "function") {
+        window.filterTools(normCmd);
+      }
+    }
+
+    function executeVoiceCommand(cmd) {
+      const rawCmd = (cmd || "").toLowerCase().trim();
+      const normCmd = normalizeVoiceText(rawCmd);
+      if (!normCmd) return false;
+
+      // 1. Check legacy modal commands first
+      if (normCmd.includes("notepad") || normCmd.includes("note")) {
+        speakResponse("Opening Notepad");
+        if (typeof window.openNotepadModal === "function") {
+          window.openNotepadModal();
+          return true;
+        }
+      }
+      if (normCmd.includes("calculator") || normCmd.includes("calc")) {
+        speakResponse("Opening Calculator");
+        if (typeof window.openScientificCalcModal === "function") {
+          window.openScientificCalcModal();
+          return true;
+        }
+      }
+      if (normCmd.includes("translate") || normCmd.includes("translator")) {
+        speakResponse("Opening Translator");
+        if (typeof window.openDocTranslatorModal === "function") {
+          window.openDocTranslatorModal();
+          return true;
+        }
+      }
+
+      // 2. Check legacy launchTool mappings
+      if (typeof window.launchTool === "function") {
+        const legacyHit = LEGACY_TOOL_MAP.find((item) =>
+          item.keys.some((k) => rawCmd.includes(k) || normCmd.includes(k))
+        );
+        if (legacyHit) {
+          speakResponse(`Opening ${legacyHit.label}`);
+          window.launchTool(legacyHit.toolId);
+          return true;
+        }
+      }
+
+      // 3. Auto-match against all registered tool cards on the page
+      const registry = buildToolRegistry();
+      const match =
+        registry.find((t) => t.normName === normCmd || t.aliases.includes(normCmd)) ||
+        registry.find((t) => t.normName.includes(normCmd) || t.aliases.some((a) => normCmd.includes(a))) ||
+        registry.find((t) => {
+          const words = normCmd.split(" ").filter(Boolean);
+          return words.length > 1 && words.every((w) => t.normName.includes(w));
+        });
+
+      if (match) {
+        speakResponse(`Opening ${match.name}`);
+        const clickable = match.el.matches("button, a") ? match.el : match.el.querySelector("button, a") || match.el;
+        clickable.click();
+        return true;
+      }
+
+      // 4. Fallback to live search/filter
+      triggerSearchFallback(rawCmd, normCmd);
+      return false;
+    }
+
+    function startVoice() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const statusEl = document.getElementById("voice-status") || document.querySelector("#voiceStatus, .voice-status");
+
+      if (!SpeechRecognition) {
+        alert("Speech Recognition is not supported in this browser. Please use Google Chrome.");
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      window.recognition = recognition;
+
+      if (statusEl) statusEl.innerText = "Listening...";
+
+      recognition.onresult = (event) => {
+        const lastResult = event.results[event.results.length - 1];
+        const cmd = (lastResult?.[0]?.transcript || "").toLowerCase().trim();
+        if (statusEl) statusEl.innerText = `Heard: "${cmd}"`;
+        executeVoiceCommand(cmd);
+      };
+
+      recognition.onerror = (event) => {
+        if (statusEl) {
+          statusEl.innerText =
+            event?.error === "no-speech"
+              ? "No speech detected. Tap mic and try again."
+              : "Error or no speech detected.";
+        }
+      };
+
+      recognition.onend = () => {
+        setTimeout(() => {
+          if (statusEl) statusEl.innerText = "Click to speak...";
+        }, 3000);
+      };
+
+      recognition.start();
+    }
+
+    window.speakResponse = speakResponse;
+    window.startVoice = startVoice;
+    window.executeVoiceCommand = executeVoiceCommand;
+    window.DocuCraftVoice = { normalizeVoiceText, buildToolRegistry, handleVoiceCommand: executeVoiceCommand };
+  })();
+</script>
   </body>
 </html>
