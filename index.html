@@ -8827,373 +8827,465 @@ function shareWebsite() {
     }[tag]));
   }
 </script>
- <!-- DocuCraft AI 100-Tool Universal Voice Router -->
 <script>
-  (() => {
-    const EXTRA_100_TOOLS = [
-      // 1-20: PDF Suite
-      ["mergePdf", "Merge PDF", ["merge", "merge pdf", "combine pdf", "join pdf"]],
-      ["splitPdf", "Split PDF", ["split pdf", "divide pdf", "separate pdf"]],
-      ["compressPdf", "Compress PDF", ["compress pdf", "reduce pdf", "pdf size"]],
-      ["pdfToWord", "PDF to Word", ["pdf to word", "pdf to docx", "word"]],
-      ["wordToPdf", "Word to PDF", ["word to pdf", "docx to pdf", "doc to pdf"]],
-      ["pdfToJpg", "PDF to JPG", ["pdf to jpg", "pdf to image", "jpg"]],
-      ["jpgToPdf", "JPG to PDF", ["jpg to pdf", "image to pdf", "photo to pdf"]],
-      ["pngToPdf", "PNG to PDF", ["png to pdf"]],
-      ["pdfToPng", "PDF to PNG", ["pdf to png"]],
-      ["rotatePdf", "Rotate PDF", ["rotate pdf", "turn pdf"]],
-      ["removePdfPages", "Remove PDF Pages", ["remove pdf pages", "delete pages"]],
-      ["extractPdfPages", "Extract PDF Pages", ["extract pdf pages", "split pages"]],
-      ["organizePdf", "Organize PDF", ["organize pdf", "reorder pdf"]],
-      ["watermarkPdf", "Watermark PDF", ["watermark pdf", "pdf stamp"]],
-      ["pageNumbersPdf", "Add Page Numbers", ["page numbers", "number pdf"]],
-      ["protectPdf", "Protect PDF", ["protect pdf", "lock pdf", "password pdf"]],
-      ["unlockPdf", "Unlock PDF", ["unlock pdf", "remove pdf password"]],
-      ["ocrPdf", "PDF OCR Text", ["ocr", "pdf text", "extract text"]],
-      ["pdfMetadata", "PDF Metadata Editor", ["pdf metadata", "pdf info"]],
-      ["flattenPdf", "Flatten PDF", ["flatten pdf"]],
+/* =========================================================
+   DocuCraft AI - Universal Multilingual Voice & Smart Assistant
+   Creator & Developer: Indranil Ruidas
+   ========================================================= */
 
-      // 21-40: Image, Photo & ID Tools
-      ["kbResizer", "Photo KB/MB Resizer", ["kb resizer", "resize", "photo kb", "image size"]],
-      ["signPad", "Signature Pad", ["signature", "sign", "e sign", "swakshar"]],
-      ["passportPhoto", "Passport Photo Studio", ["passport photo", "visa photo", "stamp photo"]],
-      ["examPhoto", "Exam Photo & Sign Resizer", ["exam photo", "form photo", "admit card photo"]],
-      ["idMerger", "ID Card Merger", ["id card", "front back merger", "card merger"]],
-      ["cropImage", "Image Cropper", ["crop image", "crop photo"]],
-      ["compressImage", "Image Compressor", ["compress image", "image compressor"]],
-      ["convertImage", "Image Format Converter", ["image converter", "webp to jpg", "jpg to webp"]],
-      ["bgCleanup", "Image Cleanup", ["cleanup", "background cleanup"]],
-      ["exifViewer", "EXIF Metadata Viewer", ["exif", "photo metadata"]],
-      ["bulkRename", "Bulk File Renamer", ["bulk rename", "rename files"]],
-      ["faviconGen", "Favicon Generator", ["favicon", "site icon"]],
-      ["pwaIconGen", "PWA Icon Generator", ["pwa icon", "app icon"]],
-      ["colorPicker", "Color Picker & Palette", ["color picker", "hex color", "palette"]],
-      ["contrastChecker", "Contrast Checker", ["contrast checker", "wcag"]],
-      ["imageWatermark", "Image Watermark", ["image watermark", "photo watermark"]],
-      ["gridSplitter", "Photo Grid Splitter", ["grid splitter", "collage split"]],
-      ["memeMaker", "Meme & Caption Maker", ["meme maker", "caption"]],
-      ["screenShotter", "Screen Capture Helper", ["screenshot", "capture screen"]],
-      ["a11yAuditor", "A11y Auditor", ["a11y", "accessibility", "auditor"], "a11y_auditor.html"],
+let availableVoices = [];
+let lockedVoiceByLang = {};
+let isVoiceOutputEnabled = true;
+let globalRecognition = null;
+let isListening = false;
+let currentUtterance = null;
+let autoRedirectTimer = null;
+let isAssistantSpeaking = false;
 
-      // 41-60: Generators & Security
-      ["qrGen", "QR Code Generator", ["qr", "qr code", "upi qr"]],
-      ["barcodeGen", "Barcode Generator", ["barcode", "ean", "upc"]],
-      ["passwordGen", "Password Generator", ["password", "strong password"]],
-      ["uuidGen", "UUID Generator", ["uuid", "guid"]],
-      ["hashGen", "Hash Generator", ["hash", "sha256", "md5"]],
-      ["loremGen", "Lorem Ipsum Generator", ["lorem", "dummy text"]],
-      ["tokenGen", "API Token Generator", ["token generator", "secret key"]],
-      ["pinGen", "PIN Generator", ["pin generator", "otp gen"]],
-      ["usernameGen", "Username Generator", ["username", "handle generator"]],
-      ["encText", "Text Encrypt / Decrypt", ["encrypt", "decrypt", "cipher"]],
-      ["base64Tool", "Base64 Encoder", ["base64", "encode decode"]],
-      ["urlEncoder", "URL Encoder / Decoder", ["url encode", "url decode"]],
-      ["jwtDecoder", "JWT Decoder", ["jwt", "jwt decoder"]],
-      ["htaccessGen", "htaccess Generator", ["htaccess"]],
-      ["robotsGen", "robots.txt Generator", ["robots txt"]],
-      ["sitemapGen", "Sitemap Generator", ["sitemap"]],
-      ["metaTagGen", "Meta Tag Generator", ["meta tags", "seo tags"]],
-      ["utmBuilder", "UTM Link Builder", ["utm", "campaign link"]],
-      ["serpPreview", "SERP Snippet Preview", ["serp", "google preview"]],
-      ["keywordDensity", "Keyword Density Checker", ["keyword density", "seo keyword"]],
+// 1. System Voices Loader (Consistent voice per language)
+function loadSystemVoices() {
+  if ('speechSynthesis' in window) {
+    availableVoices = window.speechSynthesis.getVoices() || [];
+    const pick = (patterns) =>
+      availableVoices.find(v => patterns.some(p => p.test(v.lang))) ||
+      availableVoices[0] ||
+      null;
 
-      // 61-80: Calculators & Converters
-      ["ageCalc", "Age Calculator", ["age", "age calculator", "dob"], null, ["executeDateDiffCalc"]],
-      ["gradeCalc", "Grade & Percentage Calc", ["grade", "cgpa", "percentage"], null, ["executeGradeCalc"]],
-      ["emiCalc", "EMI Calculator", ["emi", "loan emi"]],
-      ["sipCalc", "SIP Calculator", ["sip", "mutual fund"]],
-      ["fdCalc", "FD Calculator", ["fd", "fixed deposit"]],
-      ["swpCalc", "SWP Calculator", ["swp"]],
-      ["gstCalc", "GST Calculator", ["gst", "tax calc"]],
-      ["discountCalc", "Discount Calculator", ["discount", "offer price"]],
-      ["unitPriceCalc", "Unit Price Calculator", ["unit price", "per kg"]],
-      ["bmiCalc", "BMI Calculator", ["bmi"]],
-      ["compoundInterest", "Compound Interest Calc", ["compound interest", "ci"]],
-      ["simpleInterest", "Simple Interest Calc", ["simple interest", "si"]],
-      ["tipCalc", "Tip & Split Bill Calc", ["tip calculator", "split bill"]],
-      ["landConverter", "Land Area Converter", ["bigha", "katha", "decimal", "land area"]],
-      ["lengthConverter", "Length Converter", ["meter", "feet", "inch", "km"]],
-      ["weightConverter", "Weight Converter", ["kg", "gram", "pound"]],
-      ["tempConverter", "Temperature Converter", ["celsius", "fahrenheit"]],
-      ["speedConverter", "Speed Converter", ["kmph", "mph"]],
-      ["dataSizeConverter", "Data Size Converter", ["mb to gb", "kb to mb"]],
-      ["timeZoneCalc", "Time Zone Converter", ["timezone", "ist utc"]],
+    lockedVoiceByLang['bn-IN'] = pick([/^bn/i, /en-IN/i]);
+    lockedVoiceByLang['hi-IN'] = pick([/^hi/i, /en-IN/i]);
+    lockedVoiceByLang['en-US'] = pick([/en-IN/i, /en-GB/i, /en-US/i]);
+  }
+}
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = loadSystemVoices;
+  loadSystemVoices();
+}
 
-      // 81-100: Text, Audio, Docs & Daily Utilities
-      ["notepad", "Notepad", ["notepad", "note", "notes", "notpad"], null, ["openNotepadModal"]],
-      ["calculator", "Scientific Calculator", ["calculator", "calc", "scientific"], null, ["openScientificCalcModal"]],
-      ["translator", "Document Translator", ["translator", "translate", "anubad"], null, ["openDocTranslatorModal"]],
-      ["resumeMaker", "Resume Maker", ["resume", "cv", "biodata"], null, ["openResumeMakerModal"]],
-      ["textTransform", "Text Transformer", ["case converter", "uppercase", "lowercase"], null, ["transformText"]],
-      ["wordCounter", "Word & Character Counter", ["word counter", "character count"]],
-      ["textCleaner", "Text Cleaner", ["remove spaces", "clean text"]],
-      ["textDiff", "Text Diff Checker", ["text diff", "compare text"]],
-      ["dedupeLines", "Remove Duplicate Lines", ["dedupe", "unique lines"]],
-      ["sortLines", "Sort Lines", ["sort lines", "alphabetical"]],
-      ["slugGen", "URL Slug Generator", ["slug", "url slug"]],
-      ["transliterateBn", "Bangla Transliterator", ["transliterate", "banglish"]],
-      ["jsonFormatter", "JSON Formatter", ["json", "format json", "json validator"]],
-      ["csvToJson", "CSV to JSON", ["csv to json", "csv"]],
-      ["mdToHtml", "Markdown to HTML", ["markdown", "md to html"]],
-      ["sqlFormatter", "SQL Formatter", ["sql", "sql format"]],
-      ["audioLab", "Audio Lab", ["audio", "recorder", "trim audio"], null, ["docuCraftAudioLabFinal"]],
-      ["invoiceMaker", "Invoice Maker", ["invoice", "bill", "receipt"]],
-      ["typingTest", "Typing Speed Test", ["typing", "wpm", "speed test"]],
-      ["stopwatchTimer", "Stopwatch & Timer", ["stopwatch", "timer", "countdown"]]
-    ];
+// 2. Fix Mic Layout Jitter & Auto-Inject 'AI' Badge
+function initMicAndAiBadge() {
+  const micBtn = document.getElementById('voiceSearchBtn') ||
+                 document.querySelector('button[onclick*="startVoice"], button[onclick*="toggleVoice"]');
+  if (micBtn) {
+    micBtn.style.display = 'inline-flex';
+    micBtn.style.alignItems = 'center';
+    micBtn.style.justifyContent = 'center';
+    micBtn.style.flexShrink = '0';
+    micBtn.style.minWidth = '38px';
+    micBtn.style.height = '38px';
+    micBtn.style.position = 'relative';
 
-    const TOOL_ROUTES = EXTRA_100_TOOLS.map(([id, label, keys, href = null, fns = []]) => ({
-      id,
-      label,
-      keys,
-      toolId: id,
-      href,
-      fns
-    }));
-
-    function normalizeText(str = "") {
-      return str
-        .toLowerCase()
-        .replace(/\b(open|launch|start|show|find|search|kholo|chalao|dekhao|please)\b/g, " ")
-        .replace(/[^\p{L}\p{N}\s]/gu, " ")
-        .replace(/\s+/g, " ")
-        .trim();
+    if (!document.getElementById('docucraft-ai-badge')) {
+      const aiBadge = document.createElement('span');
+      aiBadge.id = 'docucraft-ai-badge';
+      aiBadge.innerText = 'AI';
+      aiBadge.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;letter-spacing:0.5px;color:#fff;background:linear-gradient(135deg,#3b82f6,#8b5cf6);padding:2px 6px;border-radius:6px;margin-left:6px;box-shadow:0 0 10px rgba(59,130,246,0.4);user-select:none;pointer-events:none;';
+      micBtn.parentNode.insertBefore(aiBadge, micBtn.nextSibling);
     }
+  }
 
-    function similarityScore(a, b) {
-      if (!a || !b) return 0;
-      if (a === b) return 1;
-      if (a.includes(b) || b.includes(a)) return 0.85;
+  const statusElem = document.getElementById('voice-status');
+  if (statusElem) {
+    statusElem.style.display = 'inline-block';
+    statusElem.style.minHeight = '18px';
+    statusElem.style.lineHeight = '18px';
+    statusElem.style.verticalAlign = 'middle';
+  }
+}
 
-      const aTokens = new Set(a.split(" "));
-      const bTokens = new Set(b.split(" "));
-      let overlap = 0;
-      aTokens.forEach((t) => {
-        if (bTokens.has(t)) overlap++;
-      });
-      const tokenScore = overlap / Math.max(aTokens.size, bTokens.size);
+// 3. Center Floating AI Card UI
+function showCenterAICard(userQuery, aiReply, toolName = '') {
+  let modal = document.getElementById('aiCenterModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'aiCenterModal';
+    modal.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.9);z-index:999999;background:rgba(15,23,42,0.95);backdrop-filter:blur(16px);border:1.5px solid rgba(59,130,246,0.4);border-radius:24px;padding:24px 28px;box-shadow:0 25px 60px -15px rgba(0,0,0,0.7),0 0 35px rgba(59,130,246,0.35);width:90%;max-width:460px;text-align:center;color:#fff;font-family:system-ui,-apple-system,sans-serif;opacity:0;transition:all 0.3s cubic-bezier(0.16,1,0.3,1);pointer-events:auto;';
 
-      const trigrams = (s) => {
-        const set = new Set();
-        const pad = `  ${s} `;
-        for (let i = 0; i < pad.length - 2; i++) set.add(pad.slice(i, i + 3));
-        return set;
-      };
-      const tA = trigrams(a);
-      const tB = trigrams(b);
-      let inter = 0;
-      tA.forEach((g) => {
-        if (tB.has(g)) inter++;
-      });
-      const diceScore = (2 * inter) / (tA.size + tB.size || 1);
-      return Math.max(tokenScore * 0.9, diceScore);
-    }
+    modal.innerHTML = `
+      <button onclick="hideCenterAICard()" style="position:absolute;top:12px;right:16px;background:none;border:none;color:#94a3b8;font-size:22px;cursor:pointer;">&times;</button>
+      <div style="display:flex;justify-content:center;margin-bottom:12px;">
+        <div id="aiOrb" style="width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899);box-shadow:0 0 20px rgba(59,130,246,0.6);animation:aiPulse 1.8s infinite ease-in-out;"></div>
+      </div>
+      <div id="aiUserText" style="font-size:13px;color:#94a3b8;margin-bottom:6px;font-style:italic;"></div>
+      <div id="aiToolHeader" style="font-size:18px;font-weight:700;color:#38bdf8;margin-bottom:8px;"></div>
+      <div id="aiReplyText" style="font-size:14.5px;line-height:1.5;color:#f1f5f9;"></div>
+    `;
 
-    function collectDomTools() {
-      const nodes = document.querySelectorAll(
-        "[data-tool-name], .tool-card, .tools-grid > *, .popular-tools > *, [onclick*='launchTool'], [onclick*='Modal']"
-      );
-      const list = [];
-      const seen = new Set();
+    const style = document.createElement('style');
+    style.innerHTML = `@keyframes aiPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }`;
+    document.head.appendChild(style);
+    document.body.appendChild(modal);
+  }
 
-      nodes.forEach((el) => {
-        if (seen.has(el) || el.closest("header, footer, nav.hero-quick-links")) return;
-        seen.add(el);
+  document.getElementById('aiUserText').innerText = userQuery ? `“${userQuery}”` : '';
+  document.getElementById('aiToolHeader').innerText = toolName || 'DocuCraft AI';
+  document.getElementById('aiReplyText').innerText = aiReply;
 
-        const label = (
-          el.dataset.toolName ||
-          el.querySelector("h1, h2, h3, h4, .tool-title, .title, span")?.textContent ||
-          el.getAttribute("aria-label") ||
-          ""
-        ).trim();
-        const norm = normalizeText(label);
-        if (!norm || norm.length < 2) return;
-        list.push({ label, norm, el });
-      });
-      return list;
-    }
+  modal.style.opacity = '1';
+  modal.style.transform = 'translate(-50%,-50%) scale(1)';
+}
 
-    let lockedVoice = null;
-    function speakResponse(text) {
-      if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      const voices = window.speechSynthesis.getVoices() || [];
-      if (!lockedVoice && voices.length) {
-        lockedVoice = voices.find((v) => /en-IN|en-GB|en-US/i.test(v.lang)) || voices[0];
-      }
-      if (lockedVoice) {
-        u.voice = lockedVoice;
-        u.lang = lockedVoice.lang;
-      } else {
-        u.lang = "en-IN";
-      }
-      u.rate = 1.0;
-      u.pitch = 1.0;
-      window.speechSynthesis.speak(u);
-    }
+function hideCenterAICard() {
+  const modal = document.getElementById('aiCenterModal');
+  if (modal) {
+    modal.style.opacity = '0';
+    modal.style.transform = 'translate(-50%,-50%) scale(0.9)';
+  }
+}
 
-    function scrollAndOpenElement(el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      const target = el.matches("button, a") ? el : el.querySelector("button, a") || el;
-      target.click();
-    }
+// 4. Safe Speech Output with Timeout Fallback
+function speakVoice(text, langCode = 'bn-IN', callback = null) {
+  let called = false;
+  const done = () => {
+    if (called) return;
+    called = true;
+    isAssistantSpeaking = false;
+    if (callback) callback();
+  };
 
-    function runRoute(route) {
-      speakResponse(`Opening ${route.label}`);
+  if (!isVoiceOutputEnabled || !('speechSynthesis' in window)) {
+    done();
+    return;
+  }
 
-      if (Array.isArray(route.fns)) {
-        for (const fnName of route.fns) {
-          if (typeof window[fnName] === "function") {
-            window[fnName]();
-            return true;
-          }
-        }
-      }
+  try {
+    isAssistantSpeaking = true;
+    window.speechSynthesis.cancel();
 
-      if (route.toolId && typeof window.launchTool === "function") {
-        window.launchTool(route.toolId);
+    currentUtterance = new SpeechSynthesisUtterance(text);
+    currentUtterance.rate = 1.0;
+    currentUtterance.pitch = 1.0;
+    currentUtterance.lang = langCode;
+
+    if (!availableVoices.length) loadSystemVoices();
+    const matched = lockedVoiceByLang[langCode] ||
+      availableVoices.find(v => v.lang.toLowerCase().startsWith(langCode.slice(0, 2).toLowerCase()));
+    if (matched) currentUtterance.voice = matched;
+
+    currentUtterance.onend = () => setTimeout(done, 150);
+    currentUtterance.onerror = done;
+
+    window.speechSynthesis.speak(currentUtterance);
+    setTimeout(done, 2400);
+  } catch (e) {
+    done();
+  }
+}
+
+function speakAndOpen(userQuery, text, langCode, toolName, actionFn) {
+  if (autoRedirectTimer) clearTimeout(autoRedirectTimer);
+  showCenterAICard(userQuery, text, toolName);
+
+  speakVoice(text, langCode, () => {
+    autoRedirectTimer = setTimeout(() => {
+      hideCenterAICard();
+      if (typeof actionFn === 'function') actionFn();
+    }, 300);
+  });
+}
+
+// 5. Language Detection (Bangla, Hindi, Banglish/English)
+function detectLanguage(text) {
+  if (/[\u0980-\u09FF]/.test(text)) return 'bn-IN';
+  if (/[\u0900-\u097F]/.test(text)) return 'hi-IN';
+  if (/\b(ke|bani|baniye|kemon|khul|kholo|dekhao|chalu|ache|bhalo|amar)\b/i.test(text)) return 'bn-IN';
+  if (/\b(kaun|banaya|kya|kholo|dikhao|kaise|mera)\b/i.test(text)) return 'hi-IN';
+  return 'en-US';
+}
+
+function normalizeQuery(text = '') {
+  return text
+    .toLowerCase()
+    .replace(/\b(open|show|find|go to|launch|please|tool|kholo|khol|dekhao|chalu karo|karo|korun|daao|dao)\b/gi, ' ')
+    .replace(/(চালু করো|খুলুন|খোল|দেখাও|খোলো|দাও|করো|করুন)/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// 6. Universal Tool Catalog (All Major Tools + Aliases)
+const UNIVERSAL_TOOLS = [
+  { name: 'Merge PDF', keys: ['merge', 'merge pdf', 'combine pdf', 'join pdf', 'মার্জ', 'জোড়া'], toolIds: ['merge', 'mergePdf'], fns: ['openMergePdfModal'] },
+  { name: 'Split PDF', keys: ['split', 'split pdf', 'divide pdf', 'স্প্লিট', 'আলাদা'], toolIds: ['split', 'splitPdf'], fns: ['openSplitPdfModal'] },
+  { name: 'Compress PDF', keys: ['compress', 'compress pdf', 'reduce pdf', 'pdf size', 'কম্প্রেস'], toolIds: ['compress', 'compressPdf'], fns: ['openCompressPdfModal'] },
+  { name: 'JPG to PDF', keys: ['jpg to pdf', 'photo to pdf', 'image to pdf', 'ছবি থেকে পিডিএফ'], toolIds: ['jpgToPdf', 'imgToPdf'] },
+  { name: 'PDF to JPG', keys: ['pdf to jpg', 'pdf to photo', 'pdf to image'], toolIds: ['pdfToJpg'] },
+  { name: 'PDF to Word', keys: ['pdf to word', 'word', 'docx'], toolIds: ['pdfToWord'] },
+  { name: 'Word to PDF', keys: ['word to pdf', 'doc to pdf'], toolIds: ['wordToPdf'] },
+  { name: 'PDF Scanner', keys: ['scanner', 'scan', 'স্ক্যানার'], toolIds: ['scanner', 'pdfScanner'], fns: ['openPdfScannerModal'] },
+  { name: 'Protect PDF', keys: ['protect pdf', 'lock pdf', 'password pdf'], toolIds: ['protectPdf', 'lockPdf'] },
+  { name: 'Unlock PDF', keys: ['unlock pdf', 'remove password'], toolIds: ['unlockPdf'] },
+  { name: 'Watermark PDF', keys: ['watermark', 'pdf stamp'], toolIds: ['watermarkPdf'] },
+  { name: 'Rotate PDF', keys: ['rotate pdf', 'turn pdf'], toolIds: ['rotatePdf'] },
+  { name: 'OCR Text Extract', keys: ['ocr', 'extract text', 'pdf text'], toolIds: ['ocrPdf', 'ocr'] },
+
+  { name: 'Photo KB Resizer', keys: ['resize', 'kb', 'mb', 'photo kb', 'image resizer', 'রিসাইজ'], toolIds: ['kbResizer', 'resize'] },
+  { name: 'Exam Photo Resizer', keys: ['exam', 'exam photo', 'admit card', 'form photo'], toolIds: ['examResizer', 'examPhoto'] },
+  { name: 'Passport Photo Studio', keys: ['passport', 'passport photo', 'visa photo', 'পাসপোর্ট'], toolIds: ['passportGrid', 'passportPhoto'] },
+  { name: 'Signature Pad', keys: ['signature', 'sign', 'sig', 'সিগনেচার', 'সই'], toolIds: ['sigPad', 'signPad'] },
+  { name: 'ID Card Merger', keys: ['id card', 'front back', 'card merger'], toolIds: ['idMerger'] },
+  { name: 'Image Cropper', keys: ['crop', 'crop image', 'crop photo'], toolIds: ['cropImage', 'crop'] },
+
+  { name: 'QR Generator', keys: ['qr', 'qr code', 'upi qr', 'কিউআর'], toolIds: ['qrGen', 'qr'] },
+  { name: 'Barcode Generator', keys: ['barcode', 'bar code', 'বারকোড'], toolIds: ['barcodeGen', 'barcode'], fns: ['openBarcodeModal'] },
+  { name: 'Password Generator', keys: ['password', 'strong password', 'পাসওয়ার্ড'], toolIds: ['passwordGen'] },
+  { name: 'UUID / Hash Generator', keys: ['uuid', 'hash', 'sha256', 'md5'], toolIds: ['uuidGen', 'hashGen'] },
+  { name: 'Lorem Ipsum Generator', keys: ['lorem', 'dummy text'], toolIds: ['loremGen'] },
+
+  { name: 'Notepad', keys: ['notepad', 'note', 'notes', 'নোটপ্যাড'], toolIds: ['notepad'], fns: ['openNotepadModal'] },
+  { name: 'Scientific Calculator', keys: ['calculator', 'calc', 'scientific', 'ক্যালকুলেটর', 'হিসাব'], toolIds: ['calculator', 'calc'], fns: ['openScientificCalcModal', 'openCalcModal'] },
+  { name: 'Document Translator', keys: ['translate', 'translator', 'anubad', 'অনুবাদ'], toolIds: ['translator'], fns: ['openDocTranslatorModal'] },
+  { name: 'Resume Maker', keys: ['resume', 'cv', 'biodata', 'রিজিউম'], toolIds: ['resumeMaker'], fns: ['openResumeMakerModal'] },
+  { name: 'Typing Speed Test', keys: ['typing', 'wpm', 'টাইপিং'], toolIds: ['typingTest'], fns: ['openTypingModal'] },
+  { name: 'Invoice Maker', keys: ['invoice', 'bill', 'receipt', 'বিল'], toolIds: ['invoiceMaker'] },
+  { name: 'JSON Formatter', keys: ['json', 'csv', 'formatter'], toolIds: ['jsonFormatter'] },
+
+  { name: 'Age Calculator', keys: ['age', 'dob', 'boyos', 'বয়স'], toolIds: ['ageCalc'], fns: ['executeDateDiffCalc'] },
+  { name: 'Grade Calculator', keys: ['grade', 'cgpa', 'percentage'], toolIds: ['gradeCalc'], fns: ['executeGradeCalc'] },
+  { name: 'EMI Calculator', keys: ['emi', 'loan'], toolIds: ['emiCalc'] },
+  { name: 'GST Calculator', keys: ['gst', 'tax'], toolIds: ['gstCalc'] },
+  { name: 'Land Area Converter', keys: ['bigha', 'katha', 'decimal', 'land', 'জমি'], toolIds: ['landConverter'] },
+  { name: 'Unit Converter', keys: ['unit', 'converter', 'length', 'weight'], toolIds: ['unitConverter'] },
+
+  { name: 'Audio Trim & Booster', keys: ['trim', 'speed', 'booster', 'audio trim'], toolIds: ['audioTrim'], fns: ['openAudioLabEditModal'] },
+  { name: 'Tone & Noise Studio', keys: ['tone', 'wave', 'noise'], toolIds: ['toneNoise'], fns: ['openWaveNoiseGenModal'] },
+  { name: 'Silence Remover', keys: ['silence'], toolIds: ['silenceRemover'], fns: ['openSilenceRemoverModal'] },
+  { name: 'Audio Reverse & 8D', keys: ['8d', 'reverse audio'], toolIds: ['audio8d'], fns: ['openAudioReverse8dModal'] },
+  { name: 'BPM Estimator', keys: ['bpm', 'tempo'], toolIds: ['bpmFinder'], fns: ['openKeyBpmFinderModal'] },
+  { name: 'Video to Audio', keys: ['video to audio', 'extract audio'], toolIds: ['videoToAudio'], fns: ['openVideoToAudioExtractModal'] },
+  { name: 'Media Info', keys: ['media info', 'codec'], toolIds: ['mediaInfo'], fns: ['openMediaCodecInfoModal'] },
+  { name: 'Batch Queue', keys: ['batch', 'queue'], toolIds: ['batchQueue'], fns: ['openBatchAudioQueueModal'] }
+];
+
+function scoreMatch(query, candidate) {
+  if (!query || !candidate) return 0;
+  if (query === candidate) return 1;
+  if (candidate.includes(query) || query.includes(candidate)) return 0.85;
+  const qWords = query.split(' ').filter(Boolean);
+  const cWords = candidate.split(' ').filter(Boolean);
+  const hits = qWords.filter(w => cWords.some(cw => cw.includes(w) || w.includes(cw))).length;
+  return hits / Math.max(qWords.length, 1) * 0.8;
+}
+
+function executeToolEntry(entry, rawQuery) {
+  if (Array.isArray(entry.fns)) {
+    for (const fnName of entry.fns) {
+      if (typeof window[fnName] === 'function') {
+        window[fnName]();
         return true;
       }
-
-      const domMatch = collectDomTools().find((item) => {
-        const onclick = (item.el.getAttribute("onclick") || "").toLowerCase();
-        return (
-          (route.toolId && onclick.includes(route.toolId.toLowerCase())) ||
-          similarityScore(item.norm, normalizeText(route.label)) >= 0.72
-        );
-      });
-      if (domMatch) {
-        scrollAndOpenElement(domMatch.el);
-        return true;
-      }
-
-      if (route.href) {
-        window.location.href = route.href;
-        return true;
-      }
-      return false;
     }
-
-    function applySearchFilter(rawCmd, normCmd) {
-      const input =
-        document.getElementById("toolSearchInput") ||
-        document.querySelector("#searchInput, #toolSearch, input[type='search'], input[type='text']");
-      if (input) {
-        input.value = rawCmd;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        input.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      if (typeof window.filterToolsBySearch === "function") window.filterToolsBySearch(normCmd);
-      else if (typeof window.filterTools === "function") window.filterTools(normCmd);
+  }
+  if (typeof window.launchTool === 'function' && Array.isArray(entry.toolIds)) {
+    for (const id of entry.toolIds) {
+      try {
+        const res = window.launchTool(id);
+        if (res !== false) return true;
+      } catch (_) {}
     }
+  }
+  return clickMatchingDomCard(entry.name || rawQuery);
+}
 
-    function executeVoiceCommand(cmd) {
-      const rawCmd = (cmd || "").toLowerCase().trim();
-      const normCmd = normalizeText(rawCmd);
-      if (!normCmd) return false;
+function clickMatchingDomCard(labelOrQuery) {
+  const q = normalizeQuery(labelOrQuery);
+  if (!q) return false;
+  const cards = Array.from(document.querySelectorAll('.tool-card, .popular-card, [data-tool-name]'));
+  let bestCard = null;
+  let bestScore = 0;
 
-      let bestRoute = null;
-      let bestScore = 0;
-
-      for (const route of TOOL_ROUTES) {
-        const candidates = [...route.keys, route.label, route.id];
-        for (const key of candidates) {
-          const score = similarityScore(normCmd, normalizeText(key));
-          if (score > bestScore) {
-            bestScore = score;
-            bestRoute = route;
-          }
-        }
-      }
-
-      if (bestRoute && bestScore >= 0.48 && runRoute(bestRoute)) return true;
-
-      const domTools = collectDomTools();
-      let bestDom = null;
-      let bestDomScore = 0;
-      for (const item of domTools) {
-        const score = similarityScore(normCmd, item.norm);
-        if (score > bestDomScore) {
-          bestDomScore = score;
-          bestDom = item;
-        }
-      }
-
-      if (bestDom && bestDomScore >= 0.45) {
-        speakResponse(`Opening ${bestDom.label}`);
-        scrollAndOpenElement(bestDom.el);
-        return true;
-      }
-
-      applySearchFilter(rawCmd, normCmd);
-      return false;
+  for (const card of cards) {
+    const title = normalizeQuery(
+      card.dataset.toolName ||
+      card.querySelector('h1, h2, h3, h4, .tool-title, .title')?.innerText ||
+      card.innerText ||
+      ''
+    );
+    const s = scoreMatch(q, title);
+    if (s > bestScore) {
+      bestScore = s;
+      bestCard = card;
     }
+  }
 
-    function startVoice() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const statusEl =
-        document.getElementById("voice-status") ||
-        document.querySelector("#voiceStatus, .voice-status");
+  if (bestCard && bestScore >= 0.45) {
+    bestCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    bestCard.style.outline = '3px solid #38bdf8';
+    const clickable = bestCard.matches('button, a') ? bestCard : bestCard.querySelector('button, a') || bestCard;
+    clickable.click();
+    setTimeout(() => { bestCard.style.outline = ''; }, 1500);
+    return true;
+  }
+  return false;
+}
 
-      if (!SR) {
-        alert("Speech Recognition is not supported in this browser. Please use Google Chrome.");
-        return;
+// 7. Smart Multilingual Query Handler
+function handleUserQuery(query) {
+  if (!query) return;
+  const raw = query.trim();
+  const lang = detectLanguage(raw);
+  const q = normalizeQuery(raw);
+
+  // Creator / Developer Check in all languages
+  const isCreatorQ = [
+    'who made', 'who created', 'developer', 'creator', 'owner', 'built this',
+    'কে বানিয়েছে', 'কে বানিয়েছে', 'কে তৈরি করেছে', 'ডেভেলপার', 'তৈরি করেছে',
+    'किसने बनाया', 'किसने किया', 'बनाने वाला', 'डेवलपर'
+  ].some(k => raw.toLowerCase().includes(k) || q.includes(normalizeQuery(k)));
+
+  if (isCreatorQ) {
+    const msg = lang === 'hi-IN'
+      ? 'डॉक्यूक्राफ्ट एआई को इंद्रनील रुईदास ने बनाया और विकसित किया है।'
+      : lang === 'en-US'
+      ? 'DocuCraft AI was created and developed by Indranil Ruidas.'
+      : 'ডকুক্র্যাফ্ট এআই তৈরি ও ডেভেলপ করেছেন ইন্দ্রনীল রুইদাস।';
+    speakAndOpen(raw, msg, lang, 'Indranil Ruidas (Creator)', null);
+    return;
+  }
+
+  const reply = (en, bn, hi) => (lang === 'hi-IN' ? hi : lang === 'en-US' ? en : bn);
+
+  // Match against Universal Tool Catalog
+  let bestEntry = null;
+  let bestScore = 0;
+
+  for (const entry of UNIVERSAL_TOOLS) {
+    const candidates = [entry.name, ...(entry.keys || []), ...(entry.toolIds || [])];
+    for (const c of candidates) {
+      const s = scoreMatch(q, normalizeQuery(c));
+      if (s > bestScore) {
+        bestScore = s;
+        bestEntry = entry;
       }
-
-      const recognition = new SR();
-      recognition.lang = "en-IN";
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 3;
-      window.recognition = recognition;
-
-      if (statusEl) statusEl.innerText = "Listening...";
-
-      recognition.onresult = (event) => {
-        const res = event.results[event.results.length - 1];
-        const alternatives = Array.from(res).map((alt) => alt.transcript).filter(Boolean);
-        const primary = (alternatives[0] || "").toLowerCase().trim();
-        if (statusEl) statusEl.innerText = `Heard: "${primary}"`;
-
-        const matched = alternatives.some((t) => executeVoiceCommand(t));
-        if (!matched) executeVoiceCommand(primary);
-      };
-
-      recognition.onerror = (event) => {
-        if (statusEl) {
-          statusEl.innerText =
-            event?.error === "no-speech"
-              ? "No speech detected. Tap mic and try again."
-              : "Error or no speech detected.";
-        }
-      };
-
-      recognition.onend = () => {
-        setTimeout(() => {
-          if (statusEl) statusEl.innerText = "Click to speak...";
-        }, 2500);
-      };
-
-      recognition.start();
     }
+  }
 
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = () => {
-        const voices = window.speechSynthesis.getVoices() || [];
-        lockedVoice = voices.find((v) => /en-IN|en-GB|en-US/i.test(v.lang)) || voices[0] || null;
-      };
-    }
+  if (bestEntry && bestScore >= 0.5) {
+    const msg = reply(`Opening ${bestEntry.name}`, `${bestEntry.name} খুলছি`, `${bestEntry.name} खोल रहा हूँ`);
+    speakAndOpen(raw, msg, lang, bestEntry.name, () => executeToolEntry(bestEntry, raw));
+    return;
+  }
 
-    window.speakResponse = speakResponse;
-    window.startVoice = startVoice;
-    window.executeVoiceCommand = executeVoiceCommand;
-    window.DocuCraftVoice = {
-      routes: TOOL_ROUTES,
-      normalizeText,
-      collectDomTools,
-      handleVoiceCommand: executeVoiceCommand
+  // Fallback: Match any DOM card directly
+  if (clickMatchingDomCard(q)) {
+    const msg = reply(`Opening ${raw}`, `${raw} খুলছি`, `${raw} खोल रहा हूँ`);
+    speakAndOpen(raw, msg, lang, raw, null);
+    return;
+  }
+
+  // Final Fallback: Filter search input
+  const searchInput = document.getElementById('toolSearchInput') || document.querySelector('#toolSearch, input[type="search"]');
+  if (searchInput) {
+    searchInput.value = q;
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    if (typeof window.filterToolsBySearch === 'function') window.filterToolsBySearch(q);
+  }
+  speakAndOpen(
+    raw,
+    reply('No exact match found. Filtering tools...', 'সঠিক মিল পাওয়া যায়নি, সার্চ করছি...', 'सही मिलान नहीं मिला, खोज रहा हूँ...'),
+    lang,
+    'DocuCraft AI',
+    null
+  );
+  setTimeout(hideCenterAICard, 1800);
+}
+
+// 8. Microphone Controller (Multi-alternative matching)
+function toggleVoiceInput(inputElementId = 'toolSearchInput') {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    const fallbackQuery = prompt('I am Indranil. Please type the tool you need:');
+    if (fallbackQuery) handleUserQuery(fallbackQuery);
+    return;
+  }
+
+  const micBtn = document.getElementById('voiceSearchBtn') ||
+                 document.querySelector('button[onclick*="startVoice"], button[onclick*="toggleVoice"]');
+  const statusElem = document.getElementById('voice-status');
+
+  if (isListening && globalRecognition) {
+    globalRecognition.stop();
+    isListening = false;
+    if (micBtn) micBtn.classList.remove('listening');
+    if (statusElem) statusElem.innerText = '';
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    hideCenterAICard();
+    return;
+  }
+
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  hideCenterAICard();
+
+  try {
+    globalRecognition = new SpeechRecognition();
+    globalRecognition.continuous = false;
+    globalRecognition.interimResults = false;
+    globalRecognition.maxAlternatives = 3;
+    globalRecognition.lang = 'en-IN';
+
+    globalRecognition.onstart = () => {
+      isListening = true;
+      if (micBtn) micBtn.classList.add('listening');
+      if (statusElem) statusElem.innerText = 'Speak now, listening...';
     };
-  })();
+
+    globalRecognition.onresult = (event) => {
+      const last = event.results?.[event.results.length - 1];
+      const alts = Array.from(last || []).map(a => a.transcript?.trim()).filter(Boolean);
+      const transcript = alts[0] || '';
+      if (transcript) {
+        const inputField = document.getElementById(inputElementId) ||
+                           document.querySelector('#toolSearchInput, input[type="search"]');
+        if (inputField) inputField.value = transcript;
+
+        // Try each alternative until one matches a tool/command
+        const matchedAlt = alts.find(alt => handleUserQuery(alt));
+        if (!matchedAlt) handleUserQuery(transcript);
+      }
+    };
+
+    globalRecognition.onerror = () => {
+      isListening = false;
+      if (micBtn) micBtn.classList.remove('listening');
+      if (statusElem) statusElem.innerText = 'Could not hear clearly. Try again.';
+    };
+
+    globalRecognition.onend = () => {
+      isListening = false;
+      if (micBtn) micBtn.classList.remove('listening');
+      if (statusElem) statusElem.innerText = '';
+    };
+
+    globalRecognition.start();
+  } catch (err) {
+    console.error('Voice start error:', err);
+    isListening = false;
+  }
+}
+
+function startVoice() {
+  toggleVoiceInput('toolSearchInput');
+}
+
+// 9. Safe Init on DOM Load
+document.addEventListener('DOMContentLoaded', () => {
+  initMicAndAiBadge();
+
+  const searchInput = document.getElementById('toolSearchInput') ||
+                      document.querySelector('#toolSearch, input[type="search"]');
+  if (searchInput) {
+    searchInput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        const query = this.value.trim();
+        if (query) {
+          const allTab = document.querySelector('.filter-btn[onclick*="all"], button[onclick*="all"]');
+          if (allTab && !allTab.classList.contains('active')) allTab.click();
+          handleUserQuery(query);
+        }
+      }
+    });
+  }
+});
 </script>
   </body>
 </html>
